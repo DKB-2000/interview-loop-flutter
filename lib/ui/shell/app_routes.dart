@@ -1,0 +1,423 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../config/dependencies.dart';
+import '../../domain/models/application.dart';
+import '../../domain/models/interview.dart';
+import '../../domain/models/interview_context.dart';
+import '../../domain/models/question.dart';
+import '../../domain/models/repeated_question.dart';
+import '../../l10n/app_localizations.dart';
+import '../application_detail/view_models/application_detail_view_model.dart';
+import '../application_detail/widgets/application_detail_screen.dart';
+import '../application_form/view_models/application_form_view_model.dart';
+import '../application_form/widgets/application_form_screen.dart';
+import '../core/forms/form_outcome.dart';
+import '../core/widgets/view_model_scope.dart';
+import '../interview_detail/view_models/interview_detail_view_model.dart';
+import '../interview_detail/widgets/interview_detail_screen.dart';
+import '../interview_form/view_models/interview_form_view_model.dart';
+import '../interview_form/widgets/interview_form_screen.dart';
+import '../question_detail/view_models/question_detail_view_model.dart';
+import '../question_detail/widgets/question_detail_screen.dart';
+import '../question_form/view_models/question_form_view_model.dart';
+import '../question_form/widgets/question_form_screen.dart';
+import '../repeated_question_detail/view_models/repeated_question_detail_view_model.dart';
+import '../repeated_question_detail/widgets/repeated_question_detail_screen.dart';
+
+/// Builds and pushes the screens that sit over the shell (05–10, 12),
+/// creating their view models from [dependencies].
+///
+/// Detail screens use a regular page route; forms use full-screen dialog
+/// routes (decisions.md #19).
+class AppRoutes {
+  const AppRoutes({required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  /// Opens screen 05.
+  Future<ApplicationDetailOutcome?> openApplication(
+    BuildContext context,
+    int id,
+  ) => Navigator.of(context).push(_applicationDetailRoute(id));
+
+  /// Opens form 06 in create mode. After saving, the form is replaced by the
+  /// new application's detail screen (handoff 05 "Entry"), and this
+  /// completes when that screen closes. `null` when the form was cancelled.
+  Future<ApplicationDetailOutcome?> createApplication(
+    BuildContext context,
+  ) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final created = AppLocalizations.of(context).applicationCreated;
+    Future<ApplicationDetailOutcome?>? detailClosed;
+
+    await navigator.push<Object?>(
+      MaterialPageRoute<Object?>(
+        fullscreenDialog: true,
+        builder: (context) => ViewModelScope<ApplicationFormViewModel>(
+          create: () => ApplicationFormViewModel(
+            applicationRepository: dependencies.applicationRepository,
+          ),
+          builder: (context, viewModel) => ApplicationFormScreen(
+            viewModel: viewModel,
+            onSaved: (application) {
+              final route = _applicationDetailRoute(application.id);
+              detailClosed = route.popped;
+              navigator.pushReplacement(route, result: application);
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(created)));
+            },
+          ),
+        ),
+      ),
+    );
+
+    final closed = detailClosed;
+    if (closed == null) return null; // Cancelled.
+    // A plain back from an unchanged detail screen pops with `null`.
+    return await closed ?? ApplicationDetailOutcome.unchanged;
+  }
+
+  /// Opens form 06 in edit mode for [application].
+  Future<FormOutcome<Application>?> editApplication(
+    BuildContext context,
+    Application application,
+  ) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<FormOutcome<Application>>(
+        fullscreenDialog: true,
+        builder: (context) => ViewModelScope<ApplicationFormViewModel>(
+          create: () => ApplicationFormViewModel(
+            applicationRepository: dependencies.applicationRepository,
+            initial: application,
+          ),
+          builder: (context, viewModel) => ApplicationFormScreen(
+            viewModel: viewModel,
+            onSaved: (saved) =>
+                Navigator.of(context).pop(FormSaved<Application>(saved)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens form 08: edit when [interview] is set, otherwise create.
+  Future<FormOutcome<Interview>?> openInterviewForm(
+    BuildContext context, {
+    required int applicationId,
+    Interview? interview,
+    int suggestedRound = 1,
+    bool focusReview = false,
+  }) {
+    return Navigator.of(context).push(
+      _interviewFormRoute(
+        applicationId: applicationId,
+        interview: interview,
+        suggestedRound: suggestedRound,
+        focusReview: focusReview,
+      ),
+    );
+  }
+
+  /// Opens form 08 in create mode. After saving, the form is replaced by the
+  /// new interview's detail screen 07 (handoff 07 "Entry"), and this
+  /// completes when 07 closes. `null` when the form was cancelled;
+  /// [InterviewDetailOutcome.changed] also when the application was gone.
+  Future<InterviewDetailOutcome?> createInterview(
+    BuildContext context, {
+    required int applicationId,
+    required int suggestedRound,
+    String? companyName,
+    String? position,
+  }) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final created = AppLocalizations.of(context).interviewCreated;
+    Future<InterviewDetailOutcome?>? detailClosed;
+
+    final route = _interviewFormRoute(
+      applicationId: applicationId,
+      suggestedRound: suggestedRound,
+      onCreated: (interview) {
+        final detail = _interviewDetailRoute(
+          applicationId: applicationId,
+          interviewId: interview.id,
+          companyName: companyName,
+          position: position,
+          preloaded: interview,
+        );
+        detailClosed = detail.popped;
+        navigator.pushReplacement(detail, result: FormSaved(interview));
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(created)));
+      },
+    );
+    final outcome = await navigator.push(route);
+
+    final closed = detailClosed;
+    if (closed == null) {
+      return outcome is FormTargetMissing
+          ? InterviewDetailOutcome.changed
+          : null;
+    }
+    // A brand-new interview changed 05 even if 07 pops unchanged.
+    final result = await closed;
+    return result == InterviewDetailOutcome.deleted
+        ? InterviewDetailOutcome.deleted
+        : InterviewDetailOutcome.changed;
+  }
+
+  /// Opens screen 07.
+  Future<InterviewDetailOutcome?> openInterview(
+    BuildContext context, {
+    required int applicationId,
+    required int interviewId,
+    String? companyName,
+    String? position,
+    Interview? preloaded,
+  }) => Navigator.of(context).push(
+    _interviewDetailRoute(
+      applicationId: applicationId,
+      interviewId: interviewId,
+      companyName: companyName,
+      position: position,
+      preloaded: preloaded,
+    ),
+  );
+
+  /// Opens screen 09. Completes with `true` when the question was edited or
+  /// deleted.
+  Future<bool> openQuestion(
+    BuildContext context, {
+    required int questionId,
+    required InterviewContext interviewContext,
+    List<Question> sequence = const [],
+    Question? preloaded,
+    int? fromCategoryId,
+  }) async {
+    final changed = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (context) => ViewModelScope<QuestionDetailViewModel>(
+          create: () {
+            final viewModel = QuestionDetailViewModel(
+              questionId: questionId,
+              interviewContext: interviewContext,
+              questionRepository: dependencies.questionRepository,
+              repeatedQuestionRepository:
+                  dependencies.repeatedQuestionRepository,
+              sequence: sequence,
+              preloaded: preloaded,
+              fromCategoryId: fromCategoryId,
+            );
+            viewModel.start().ignore();
+            return viewModel;
+          },
+          builder: (context, viewModel) => QuestionDetailScreen(
+            viewModel: viewModel,
+            onEditQuestion:
+                (question, interviewContext, {required focusAnswer}) =>
+                    openQuestionForm(
+                      context,
+                      interviewContext: interviewContext,
+                      question: question,
+                      focusAnswer: focusAnswer,
+                    ),
+            onOpenCategory: (question) => openRepeatedCategory(
+              context,
+              categoryId: question.categoryId,
+              categoryName: question.categoryName,
+              questionType: question.questionType,
+            ),
+          ),
+        ),
+      ),
+    );
+    return changed ?? false;
+  }
+
+  /// Opens form 10: edit when [question] is set, otherwise create in
+  /// [interviewContext]'s interview.
+  Future<FormOutcome<Question>?> openQuestionForm(
+    BuildContext context, {
+    required InterviewContext interviewContext,
+    Question? question,
+    bool focusAnswer = false,
+  }) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<FormOutcome<Question>>(
+        fullscreenDialog: true,
+        builder: (context) => ViewModelScope<QuestionFormViewModel>(
+          create: () {
+            final viewModel = QuestionFormViewModel(
+              questionRepository: dependencies.questionRepository,
+              categoryRepository: dependencies.categoryRepository,
+              interviewId: interviewContext.interviewId,
+              initial: question,
+            );
+            viewModel.loadCategories.execute().ignore();
+            return viewModel;
+          },
+          builder: (context, viewModel) => QuestionFormScreen(
+            viewModel: viewModel,
+            interviewContext: interviewContext,
+            focusAnswer: focusAnswer,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens screen 12. [summary] (from 11's card) renders the header before
+  /// the list loads. Completes with `true` when something changed.
+  Future<bool> openRepeatedCategory(
+    BuildContext context, {
+    required int categoryId,
+    required String categoryName,
+    required QuestionType questionType,
+    CategorySummary? summary,
+  }) async {
+    final changed = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (context) => ViewModelScope<RepeatedQuestionDetailViewModel>(
+          create: () {
+            final viewModel = RepeatedQuestionDetailViewModel(
+              categoryId: categoryId,
+              categoryName: categoryName,
+              questionType: questionType,
+              repository: dependencies.repeatedQuestionRepository,
+              initialSummary: summary,
+            );
+            viewModel.load.execute().ignore();
+            return viewModel;
+          },
+          builder: (context, viewModel) => RepeatedQuestionDetailScreen(
+            viewModel: viewModel,
+            onOpenQuestion: (item) => openQuestion(
+              context,
+              questionId: item.questionId,
+              interviewContext: InterviewContext(
+                applicationId: item.applicationId,
+                interviewId: item.interviewId,
+                companyName: item.companyName,
+                round: item.round,
+                interviewedAt: item.interviewedAt,
+              ),
+              fromCategoryId: categoryId,
+            ),
+          ),
+        ),
+      ),
+    );
+    return changed ?? false;
+  }
+
+  MaterialPageRoute<FormOutcome<Interview>> _interviewFormRoute({
+    required int applicationId,
+    Interview? interview,
+    int suggestedRound = 1,
+    bool focusReview = false,
+    ValueChanged<Interview>? onCreated,
+  }) {
+    return MaterialPageRoute<FormOutcome<Interview>>(
+      fullscreenDialog: true,
+      builder: (context) => ViewModelScope<InterviewFormViewModel>(
+        create: () => InterviewFormViewModel(
+          interviewRepository: dependencies.interviewRepository,
+          applicationId: applicationId,
+          initial: interview,
+          suggestedRound: suggestedRound,
+        ),
+        builder: (context, viewModel) => InterviewFormScreen(
+          viewModel: viewModel,
+          focusReview: focusReview,
+          onCreated: onCreated,
+        ),
+      ),
+    );
+  }
+
+  MaterialPageRoute<InterviewDetailOutcome> _interviewDetailRoute({
+    required int applicationId,
+    required int interviewId,
+    String? companyName,
+    String? position,
+    Interview? preloaded,
+  }) {
+    return MaterialPageRoute<InterviewDetailOutcome>(
+      builder: (context) => ViewModelScope<InterviewDetailViewModel>(
+        create: () {
+          final viewModel = InterviewDetailViewModel(
+            applicationId: applicationId,
+            interviewId: interviewId,
+            interviewRepository: dependencies.interviewRepository,
+            questionRepository: dependencies.questionRepository,
+            applicationRepository: dependencies.applicationRepository,
+            companyName: companyName,
+            position: position,
+            preloaded: preloaded,
+          );
+          viewModel.loadAll().ignore();
+          return viewModel;
+        },
+        builder: (context, viewModel) => InterviewDetailScreen(
+          viewModel: viewModel,
+          onEditInterview: (interview, {required focusReview}) =>
+              openInterviewForm(
+                context,
+                applicationId: applicationId,
+                interview: interview,
+                focusReview: focusReview,
+              ),
+          onAddQuestion: (interviewContext) =>
+              openQuestionForm(context, interviewContext: interviewContext),
+          onOpenQuestion: (question, sequence, interviewContext) =>
+              openQuestion(
+                context,
+                questionId: question.id,
+                interviewContext: interviewContext,
+                sequence: sequence,
+                preloaded: question,
+              ),
+        ),
+      ),
+    );
+  }
+
+  MaterialPageRoute<ApplicationDetailOutcome> _applicationDetailRoute(int id) {
+    return MaterialPageRoute<ApplicationDetailOutcome>(
+      builder: (context) => ViewModelScope<ApplicationDetailViewModel>(
+        create: () {
+          final viewModel = ApplicationDetailViewModel(
+            applicationId: id,
+            applicationRepository: dependencies.applicationRepository,
+            interviewRepository: dependencies.interviewRepository,
+          );
+          viewModel.loadAll().ignore();
+          return viewModel;
+        },
+        builder: (context, viewModel) => ApplicationDetailScreen(
+          viewModel: viewModel,
+          onEditApplication: (application) =>
+              editApplication(context, application),
+          onCreateInterview: ({required suggestedRound}) => createInterview(
+            context,
+            applicationId: id,
+            suggestedRound: suggestedRound,
+            companyName: viewModel.application?.companyName,
+            position: viewModel.application?.position,
+          ),
+          onOpenInterview: (interview) => openInterview(
+            context,
+            applicationId: id,
+            interviewId: interview.id,
+            companyName: viewModel.application?.companyName,
+            position: viewModel.application?.position,
+            preloaded: interview,
+          ),
+        ),
+      ),
+    );
+  }
+}

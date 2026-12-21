@@ -1,0 +1,128 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../config/dependencies.dart';
+import '../../domain/models/repeated_question.dart';
+import '../../l10n/app_localizations.dart';
+import '../application_list/view_models/application_list_view_model.dart';
+import '../application_list/widgets/application_list_screen.dart';
+import '../core/widgets/view_model_scope.dart';
+import '../repeated_questions/view_models/repeated_questions_view_model.dart';
+import '../repeated_questions/widgets/repeated_questions_screen.dart';
+import 'app_routes.dart';
+import 'coming_soon_screen.dart';
+
+/// Bottom navigation shell (handoff 04 "Navigation shell").
+///
+/// Tabs are kept alive in an [IndexedStack] so the application list keeps
+/// its filters and scroll position. Detail screens are pushed on the root
+/// navigator, over the shell, without the NavigationBar.
+class AppShell extends StatefulWidget {
+  const AppShell({super.key, required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  static const _repeatedTab = 1;
+
+  int _index = 0;
+  late final _routes = AppRoutes(dependencies: widget.dependencies);
+
+  /// Owned here (not by the tab) so the shell can refetch when the tab is
+  /// re-selected; loads lazily on the first visit.
+  late final _repeatedQuestions = RepeatedQuestionsViewModel(
+    repository: widget.dependencies.repeatedQuestionRepository,
+  );
+
+  @override
+  void dispose() {
+    _repeatedQuestions.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int index) {
+    if (index == _repeatedTab &&
+        (index == _index || !_repeatedQuestions.started)) {
+      _repeatedQuestions.load.execute().ignore();
+    }
+    setState(() => _index = index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: [
+          ViewModelScope<ApplicationListViewModel>(
+            create: () {
+              final viewModel = ApplicationListViewModel(
+                applicationRepository:
+                    widget.dependencies.applicationRepository,
+              );
+              viewModel.load().ignore();
+              return viewModel;
+            },
+            builder: (context, viewModel) => ApplicationListScreen(
+              viewModel: viewModel,
+              onOpenApplication: (id) => _routes.openApplication(context, id),
+              onCreateApplication: () => _routes.createApplication(context),
+            ),
+          ),
+          RepeatedQuestionsScreen(
+            viewModel: _repeatedQuestions,
+            onOpenCategory: (item) => _routes.openRepeatedCategory(
+              context,
+              categoryId: item.categoryId,
+              categoryName: item.categoryName,
+              questionType: item.questionType,
+              summary: CategorySummary(
+                companyCount: item.companyCount,
+                questionCount: item.questionCount,
+                averageRating: item.averageRating,
+              ),
+            ),
+            onGoToApplications: () => _selectTab(0),
+          ),
+          ComingSoonScreen(
+            title: l10n.navWeaknessNote,
+            icon: Icons.flag_outlined,
+          ),
+          ComingSoonScreen(
+            title: l10n.navSettings,
+            icon: Icons.settings_outlined,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: _selectTab,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.work_outline),
+            selectedIcon: const Icon(Icons.work),
+            label: l10n.navApplications,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.repeat),
+            label: l10n.navRepeatedQuestions,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.flag_outlined),
+            selectedIcon: const Icon(Icons.flag),
+            label: l10n.navWeaknessNote,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: l10n.navSettings,
+          ),
+        ],
+      ),
+    );
+  }
+}

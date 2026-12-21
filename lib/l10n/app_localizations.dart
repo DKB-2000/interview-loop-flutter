@@ -1,0 +1,1952 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ko.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('ko')];
+
+  /// App title (launcher label is set separately in AndroidManifest.xml)
+  ///
+  /// In ko, this message translates to:
+  /// **'인터뷰 루프'**
+  String get appTitle;
+
+  /// No description provided for @navApplications.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역'**
+  String get navApplications;
+
+  /// No description provided for @navRepeatedQuestions.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 질문'**
+  String get navRepeatedQuestions;
+
+  /// No description provided for @navWeaknessNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'약점 노트'**
+  String get navWeaknessNote;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In ko, this message translates to:
+  /// **'설정'**
+  String get navSettings;
+
+  /// No description provided for @comingSoonTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 중이에요'**
+  String get comingSoonTitle;
+
+  /// No description provided for @comingSoonBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 화면은 다음 업데이트에서 추가될 예정이에요.'**
+  String get comingSoonBody;
+
+  /// No description provided for @retry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 시도'**
+  String get retry;
+
+  /// No description provided for @cancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장'**
+  String get save;
+
+  /// Semantics label of the progress indicator inside the 저장 button
+  ///
+  /// In ko, this message translates to:
+  /// **'저장 중'**
+  String get saving;
+
+  /// No description provided for @delete.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제'**
+  String get delete;
+
+  /// No description provided for @networkErrorBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'인터넷 연결을 확인한 뒤 다시 시도해 주세요.'**
+  String get networkErrorBody;
+
+  /// No description provided for @openLinkFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'링크를 열 수 없어요.'**
+  String get openLinkFailed;
+
+  /// No description provided for @sourceWanted.
+  ///
+  /// In ko, this message translates to:
+  /// **'원티드'**
+  String get sourceWanted;
+
+  /// No description provided for @sourceSaramin.
+  ///
+  /// In ko, this message translates to:
+  /// **'사람인'**
+  String get sourceSaramin;
+
+  /// No description provided for @sourceJobkorea.
+  ///
+  /// In ko, this message translates to:
+  /// **'잡코리아'**
+  String get sourceJobkorea;
+
+  /// No description provided for @sourceJasoseol.
+  ///
+  /// In ko, this message translates to:
+  /// **'자소설닷컴'**
+  String get sourceJasoseol;
+
+  /// No description provided for @sourceCompanySite.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 홈페이지'**
+  String get sourceCompanySite;
+
+  /// No description provided for @sourceHeadhunter.
+  ///
+  /// In ko, this message translates to:
+  /// **'헤드헌터'**
+  String get sourceHeadhunter;
+
+  /// No description provided for @sourceEtc.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get sourceEtc;
+
+  /// No description provided for @stageInterested.
+  ///
+  /// In ko, this message translates to:
+  /// **'관심'**
+  String get stageInterested;
+
+  /// No description provided for @stageApplied.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 완료'**
+  String get stageApplied;
+
+  /// No description provided for @stageDocument.
+  ///
+  /// In ko, this message translates to:
+  /// **'서류 전형'**
+  String get stageDocument;
+
+  /// No description provided for @stageTest.
+  ///
+  /// In ko, this message translates to:
+  /// **'필기·코딩 테스트'**
+  String get stageTest;
+
+  /// No description provided for @stageAssignment.
+  ///
+  /// In ko, this message translates to:
+  /// **'과제'**
+  String get stageAssignment;
+
+  /// No description provided for @stagePracticalInterview.
+  ///
+  /// In ko, this message translates to:
+  /// **'실무 면접'**
+  String get stagePracticalInterview;
+
+  /// No description provided for @stageExecutiveInterview.
+  ///
+  /// In ko, this message translates to:
+  /// **'임원 면접'**
+  String get stageExecutiveInterview;
+
+  /// No description provided for @stageInternship.
+  ///
+  /// In ko, this message translates to:
+  /// **'인턴십'**
+  String get stageInternship;
+
+  /// No description provided for @stageOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'처우 협의(오퍼)'**
+  String get stageOffer;
+
+  /// No description provided for @stageOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get stageOther;
+
+  /// No description provided for @resultInProgress.
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중'**
+  String get resultInProgress;
+
+  /// No description provided for @resultPassed.
+  ///
+  /// In ko, this message translates to:
+  /// **'합격'**
+  String get resultPassed;
+
+  /// No description provided for @resultRejected.
+  ///
+  /// In ko, this message translates to:
+  /// **'불합격'**
+  String get resultRejected;
+
+  /// No description provided for @resultWithdrawn.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 철회'**
+  String get resultWithdrawn;
+
+  /// No description provided for @formatOnsite.
+  ///
+  /// In ko, this message translates to:
+  /// **'대면'**
+  String get formatOnsite;
+
+  /// No description provided for @formatVideo.
+  ///
+  /// In ko, this message translates to:
+  /// **'화상'**
+  String get formatVideo;
+
+  /// No description provided for @formatPhone.
+  ///
+  /// In ko, this message translates to:
+  /// **'전화'**
+  String get formatPhone;
+
+  /// No description provided for @applicationListTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역'**
+  String get applicationListTitle;
+
+  /// No description provided for @resultFilterGroupLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과 필터'**
+  String get resultFilterGroupLabel;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체'**
+  String get filterAll;
+
+  /// No description provided for @stageFilterChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계: {stage}'**
+  String stageFilterChip(String stage);
+
+  /// No description provided for @stageFilterSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계 필터, 현재 {stage}'**
+  String stageFilterSemantics(String stage);
+
+  /// No description provided for @sortSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'정렬, 현재 {sort}'**
+  String sortSemantics(String sort);
+
+  /// Semantics onTapHint; TalkBack reads it as '두 번 탭하여 변경'
+  ///
+  /// In ko, this message translates to:
+  /// **'변경'**
+  String get changeTapHint;
+
+  /// No description provided for @stageFilterSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계로 필터'**
+  String get stageFilterSheetTitle;
+
+  /// No description provided for @stageFilterSheetAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 단계'**
+  String get stageFilterSheetAll;
+
+  /// No description provided for @sortSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'정렬'**
+  String get sortSheetTitle;
+
+  /// No description provided for @sortCreatedAtDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 등록순'**
+  String get sortCreatedAtDesc;
+
+  /// No description provided for @sortUpdatedAtDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 수정순'**
+  String get sortUpdatedAtDesc;
+
+  /// No description provided for @sortDeadlineAsc.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감 임박순'**
+  String get sortDeadlineAsc;
+
+  /// No description provided for @sortCompanyNameAsc.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사명순'**
+  String get sortCompanyNameAsc;
+
+  /// No description provided for @totalCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'총 {count}건'**
+  String totalCount(int count);
+
+  /// No description provided for @resetFilters.
+  ///
+  /// In ko, this message translates to:
+  /// **'필터 초기화'**
+  String get resetFilters;
+
+  /// No description provided for @addApplication.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 추가'**
+  String get addApplication;
+
+  /// No description provided for @deadlineToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 마감'**
+  String get deadlineToday;
+
+  /// No description provided for @deadlineDays.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감 D-{days}'**
+  String deadlineDays(int days);
+
+  /// No description provided for @appliedOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 {date}'**
+  String appliedOn(String date);
+
+  /// No description provided for @loadingMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더 불러오는 중…'**
+  String get loadingMore;
+
+  /// No description provided for @loadMoreFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'더 불러오지 못했어요'**
+  String get loadMoreFailed;
+
+  /// No description provided for @listLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 불러오는 중'**
+  String get listLoadingSemantics;
+
+  /// No description provided for @listEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 지원 내역이 없어요'**
+  String get listEmptyTitle;
+
+  /// No description provided for @listEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원한 회사를 추가하면 면접과 질문을 회사별로 기록할 수 있어요.'**
+  String get listEmptyBody;
+
+  /// No description provided for @listEmptyFilteredTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'조건에 맞는 지원 내역이 없어요'**
+  String get listEmptyFilteredTitle;
+
+  /// No description provided for @listEmptyFilteredBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{conditions} 조건으로 찾은 결과가 없습니다. 다른 조건을 선택해 보세요.'**
+  String listEmptyFilteredBody(String conditions);
+
+  /// No description provided for @quotedCondition.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{name}’'**
+  String quotedCondition(String name);
+
+  /// No description provided for @listErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 불러오지 못했어요'**
+  String get listErrorTitle;
+
+  /// No description provided for @listInvalidFilterTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'필터 조건이 올바르지 않아요'**
+  String get listInvalidFilterTitle;
+
+  /// Body for the 400 list error; the handoff gives only the title and button, so this copy is the developer's
+  ///
+  /// In ko, this message translates to:
+  /// **'필터를 초기화한 뒤 다시 시도해 주세요.'**
+  String get listInvalidFilterBody;
+
+  /// No description provided for @applicationCardSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{company}, {position}, {result}, 단계 {stage}, {meta}'**
+  String applicationCardSemantics(
+    String company,
+    String position,
+    String result,
+    String stage,
+    String meta,
+  );
+
+  /// No description provided for @editApplication.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역 수정'**
+  String get editApplication;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In ko, this message translates to:
+  /// **'더보기'**
+  String get moreActions;
+
+  /// No description provided for @viewJobPosting.
+  ///
+  /// In ko, this message translates to:
+  /// **'공고 보기'**
+  String get viewJobPosting;
+
+  /// No description provided for @resultLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과'**
+  String get resultLabel;
+
+  /// No description provided for @stageLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계'**
+  String get stageLabel;
+
+  /// No description provided for @changeResult.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과 변경'**
+  String get changeResult;
+
+  /// No description provided for @changeStage.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계 변경'**
+  String get changeStage;
+
+  /// No description provided for @finalSummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'{stage}에서 {result}'**
+  String finalSummary(String stage, String result);
+
+  /// No description provided for @stageLockedNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과가 확정되어 단계를 바꿀 수 없어요. 결과를 ‘진행 중’으로 되돌리면 다시 바꿀 수 있어요.'**
+  String get stageLockedNotice;
+
+  /// No description provided for @appliedAtLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원일'**
+  String get appliedAtLabel;
+
+  /// No description provided for @deadlineLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일'**
+  String get deadlineLabel;
+
+  /// No description provided for @memoLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모'**
+  String get memoLabel;
+
+  /// No description provided for @deadlineWithDays.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date} (D-{days})'**
+  String deadlineWithDays(String date, int days);
+
+  /// No description provided for @deadlineWithToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date} (오늘)'**
+  String deadlineWithToday(String date);
+
+  /// No description provided for @interviewSectionTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록'**
+  String get interviewSectionTitle;
+
+  /// No description provided for @interviewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{round}차 면접 · {format}'**
+  String interviewTitle(int round, String format);
+
+  /// No description provided for @interviewsEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 면접 기록이 없어요'**
+  String get interviewsEmptyTitle;
+
+  /// No description provided for @interviewsEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접을 본 뒤 차수·형식·일시와 후기를 남겨 두면 질문을 모아 볼 수 있어요.'**
+  String get interviewsEmptyBody;
+
+  /// No description provided for @interviewsErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 불러오지 못했어요'**
+  String get interviewsErrorTitle;
+
+  /// No description provided for @addInterview.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 추가'**
+  String get addInterview;
+
+  /// No description provided for @interviewsLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 불러오는 중'**
+  String get interviewsLoadingSemantics;
+
+  /// No description provided for @detailLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 불러오는 중'**
+  String get detailLoadingSemantics;
+
+  /// No description provided for @detailNotFoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 찾을 수 없어요'**
+  String get detailNotFoundTitle;
+
+  /// No description provided for @detailNotFoundBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 삭제되었을 수 있어요.'**
+  String get detailNotFoundBody;
+
+  /// No description provided for @backToList.
+  ///
+  /// In ko, this message translates to:
+  /// **'목록으로 돌아가기'**
+  String get backToList;
+
+  /// No description provided for @detailErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 불러오지 못했어요'**
+  String get detailErrorTitle;
+
+  /// No description provided for @resultSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과 변경'**
+  String get resultSheetTitle;
+
+  /// No description provided for @resultSheetNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'합격 · 불합격 · 지원 철회로 바꾸면 단계는 더 이상 바꿀 수 없어요. 현재 단계 ‘{stage}’(으)로 기록돼요.'**
+  String resultSheetNotice(String stage);
+
+  /// No description provided for @stageSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계 변경'**
+  String get stageSheetTitle;
+
+  /// No description provided for @stageNameLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계 상세 이름 (선택)'**
+  String get stageNameLabel;
+
+  /// No description provided for @stageNameHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 1차 실무 면접, 라이브 코딩'**
+  String get stageNameHelper;
+
+  /// Shown inside the result/stage sheet on network failure (sheet stays open)
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 못했어요. 다시 시도해 주세요.'**
+  String get saveFailedInline;
+
+  /// No description provided for @resultChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과를 ‘{result}’(으)로 바꿨어요'**
+  String resultChanged(String result);
+
+  /// No description provided for @stageChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계를 ‘{stage}’(으)로 바꿨어요'**
+  String stageChanged(String stage);
+
+  /// No description provided for @stageConflict.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 결과가 확정되어 단계를 바꾸지 못했어요. 최신 정보로 새로고침했어요.'**
+  String get stageConflict;
+
+  /// No description provided for @deleteDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 삭제할까요?'**
+  String get deleteDialogTitle;
+
+  /// No description provided for @deleteDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{company}’ 지원 내역과 면접 기록 {count}개가 함께 삭제되며, 되돌릴 수 없어요.'**
+  String deleteDialogBody(String company, int count);
+
+  /// No description provided for @deleteDialogBodyNoInterviews.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{company}’ 지원 내역이 삭제되며, 되돌릴 수 없어요.'**
+  String deleteDialogBodyNoInterviews(String company);
+
+  /// No description provided for @applicationDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 삭제했어요'**
+  String get applicationDeleted;
+
+  /// No description provided for @deleteFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제하지 못했어요'**
+  String get deleteFailed;
+
+  /// No description provided for @close.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get close;
+
+  /// Tooltip of the clear button in an optional date field
+  ///
+  /// In ko, this message translates to:
+  /// **'{field} 지우기'**
+  String clearField(String field);
+
+  /// Semantics onTapHint of picker fields; TalkBack reads '두 번 탭하여 선택'
+  ///
+  /// In ko, this message translates to:
+  /// **'선택'**
+  String get selectTapHint;
+
+  /// No description provided for @fieldTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'{max}자 이하로 입력해 주세요.'**
+  String fieldTooLong(int max);
+
+  /// No description provided for @fieldTooSmall.
+  ///
+  /// In ko, this message translates to:
+  /// **'{min} 이상으로 입력해 주세요.'**
+  String fieldTooSmall(int min);
+
+  /// Form banner for a 400 without field errors (e.g. bad JSON)
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 못했어요. 입력한 내용을 확인해 주세요.'**
+  String get formCheckInput;
+
+  /// No description provided for @discardDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 않고 나갈까요?'**
+  String get discardDialogTitle;
+
+  /// No description provided for @discardDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력한 내용은 저장되지 않아요.'**
+  String get discardDialogBody;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In ko, this message translates to:
+  /// **'계속 작성'**
+  String get keepEditing;
+
+  /// No description provided for @discardAndLeave.
+  ///
+  /// In ko, this message translates to:
+  /// **'나가기'**
+  String get discardAndLeave;
+
+  /// No description provided for @applicationCreateTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역 추가'**
+  String get applicationCreateTitle;
+
+  /// No description provided for @companyNameLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사명'**
+  String get companyNameLabel;
+
+  /// No description provided for @companyNameRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사명을 입력해 주세요.'**
+  String get companyNameRequired;
+
+  /// No description provided for @positionLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'포지션'**
+  String get positionLabel;
+
+  /// No description provided for @positionHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 백엔드 개발자 (Java/Spring)'**
+  String get positionHelper;
+
+  /// No description provided for @positionRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'포지션을 입력해 주세요.'**
+  String get positionRequired;
+
+  /// No description provided for @sourceLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 경로'**
+  String get sourceLabel;
+
+  /// No description provided for @sourceRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 경로를 선택해 주세요.'**
+  String get sourceRequired;
+
+  /// No description provided for @jobPostingUrlLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'공고 링크 (선택)'**
+  String get jobPostingUrlLabel;
+
+  /// No description provided for @jobPostingUrlHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'공고 페이지 주소를 붙여 넣으세요.'**
+  String get jobPostingUrlHelper;
+
+  /// No description provided for @jobPostingUrlInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'링크 형식이 올바르지 않아요. 예: https://example.com/jobs/1'**
+  String get jobPostingUrlInvalid;
+
+  /// No description provided for @appliedAtFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원일 (선택)'**
+  String get appliedAtFieldLabel;
+
+  /// No description provided for @deadlineFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일 (선택)'**
+  String get deadlineFieldLabel;
+
+  /// No description provided for @appliedAtPickerHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원일 선택'**
+  String get appliedAtPickerHelp;
+
+  /// No description provided for @deadlinePickerHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일 선택'**
+  String get deadlinePickerHelp;
+
+  /// No description provided for @stageFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'현재 단계'**
+  String get stageFieldLabel;
+
+  /// No description provided for @stageRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계를 선택해 주세요.'**
+  String get stageRequired;
+
+  /// No description provided for @memoFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모 (선택)'**
+  String get memoFieldLabel;
+
+  /// No description provided for @editStageNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'단계와 결과는 지원 내역 상세 화면에서 바꿀 수 있어요.'**
+  String get editStageNotice;
+
+  /// No description provided for @applicationCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 추가했어요'**
+  String get applicationCreated;
+
+  /// No description provided for @applicationUpdated.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역을 수정했어요'**
+  String get applicationUpdated;
+
+  /// No description provided for @interviewEditTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록 수정'**
+  String get interviewEditTitle;
+
+  /// No description provided for @roundLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 차수'**
+  String get roundLabel;
+
+  /// No description provided for @roundSuffix.
+  ///
+  /// In ko, this message translates to:
+  /// **'차'**
+  String get roundSuffix;
+
+  /// No description provided for @roundRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 차수를 입력해 주세요.'**
+  String get roundRequired;
+
+  /// No description provided for @roundInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'숫자로 입력해 주세요.'**
+  String get roundInvalid;
+
+  /// No description provided for @formatLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 형식'**
+  String get formatLabel;
+
+  /// No description provided for @formatRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 형식을 선택해 주세요.'**
+  String get formatRequired;
+
+  /// No description provided for @interviewedAtLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 일시'**
+  String get interviewedAtLabel;
+
+  /// No description provided for @interviewDateLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜'**
+  String get interviewDateLabel;
+
+  /// No description provided for @interviewTimeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간'**
+  String get interviewTimeLabel;
+
+  /// No description provided for @interviewDateRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 날짜를 선택해 주세요.'**
+  String get interviewDateRequired;
+
+  /// No description provided for @interviewTimeRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 시간을 선택해 주세요.'**
+  String get interviewTimeRequired;
+
+  /// No description provided for @interviewDatePickerHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 날짜 선택'**
+  String get interviewDatePickerHelp;
+
+  /// No description provided for @interviewTimePickerHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 시간 선택'**
+  String get interviewTimePickerHelp;
+
+  /// No description provided for @reviewLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 후기 (선택)'**
+  String get reviewLabel;
+
+  /// No description provided for @reviewHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'분위기, 기억에 남는 질문, 아쉬웠던 점을 적어 두세요.'**
+  String get reviewHelper;
+
+  /// No description provided for @deleteInterview.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록 삭제'**
+  String get deleteInterview;
+
+  /// No description provided for @deleteInterviewDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 삭제할까요?'**
+  String get deleteInterviewDialogTitle;
+
+  /// No description provided for @deleteInterviewDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{round}차 면접’ 기록과 이 면접의 질문 기록이 함께 삭제되며, 되돌릴 수 없어요.'**
+  String deleteInterviewDialogBody(int round);
+
+  /// No description provided for @deleteFailedInline.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제하지 못했어요. 다시 시도해 주세요.'**
+  String get deleteFailedInline;
+
+  /// No description provided for @interviewCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 추가했어요'**
+  String get interviewCreated;
+
+  /// No description provided for @interviewUpdated.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 수정했어요'**
+  String get interviewUpdated;
+
+  /// No description provided for @interviewDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 삭제했어요'**
+  String get interviewDeleted;
+
+  /// No description provided for @interviewMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 찾을 수 없어요. 최신 정보로 새로고침했어요.'**
+  String get interviewMissing;
+
+  /// No description provided for @questionTypePersonality.
+  ///
+  /// In ko, this message translates to:
+  /// **'인성 질문'**
+  String get questionTypePersonality;
+
+  /// No description provided for @questionTypeJob.
+  ///
+  /// In ko, this message translates to:
+  /// **'직무 질문'**
+  String get questionTypeJob;
+
+  /// No description provided for @questionTypeEtc.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타 질문'**
+  String get questionTypeEtc;
+
+  /// No description provided for @questionTypeShortPersonality.
+  ///
+  /// In ko, this message translates to:
+  /// **'인성'**
+  String get questionTypeShortPersonality;
+
+  /// No description provided for @questionTypeShortJob.
+  ///
+  /// In ko, this message translates to:
+  /// **'직무'**
+  String get questionTypeShortJob;
+
+  /// No description provided for @questionTypeShortEtc.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get questionTypeShortEtc;
+
+  /// No description provided for @rating1.
+  ///
+  /// In ko, this message translates to:
+  /// **'매우 불만족'**
+  String get rating1;
+
+  /// No description provided for @rating2.
+  ///
+  /// In ko, this message translates to:
+  /// **'불만족'**
+  String get rating2;
+
+  /// No description provided for @rating3.
+  ///
+  /// In ko, this message translates to:
+  /// **'보통'**
+  String get rating3;
+
+  /// No description provided for @rating4.
+  ///
+  /// In ko, this message translates to:
+  /// **'만족'**
+  String get rating4;
+
+  /// No description provided for @rating5.
+  ///
+  /// In ko, this message translates to:
+  /// **'매우 만족'**
+  String get rating5;
+
+  /// No description provided for @ratingBadge.
+  ///
+  /// In ko, this message translates to:
+  /// **'{value} · {label}'**
+  String ratingBadge(String value, String label);
+
+  /// No description provided for @ratingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{value}점, {label}'**
+  String ratingSemantics(String value, String label);
+
+  /// No description provided for @categoryPath.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} › {name}'**
+  String categoryPath(String type, String name);
+
+  /// No description provided for @roundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{round}차 면접'**
+  String roundTitle(int round);
+
+  /// No description provided for @goBack.
+  ///
+  /// In ko, this message translates to:
+  /// **'돌아가기'**
+  String get goBack;
+
+  /// No description provided for @companyCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 회사'**
+  String companyCount(int count);
+
+  /// No description provided for @questionCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 {count}개'**
+  String questionCount(int count);
+
+  /// No description provided for @averageRatingLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 평가 평균'**
+  String get averageRatingLabel;
+
+  /// No description provided for @savedSnack.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장했어요'**
+  String get savedSnack;
+
+  /// No description provided for @editInterview.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 수정'**
+  String get editInterview;
+
+  /// No description provided for @interviewMeta.
+  ///
+  /// In ko, this message translates to:
+  /// **'{format} · {dateTime}'**
+  String interviewMeta(String format, String dateTime);
+
+  /// No description provided for @interviewHeaderSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{company} {position}, {round}차 면접, {format}, {dateTime}'**
+  String interviewHeaderSemantics(
+    String company,
+    String position,
+    int round,
+    String format,
+    String dateTime,
+  );
+
+  /// No description provided for @interviewHeaderSemanticsNoCompany.
+  ///
+  /// In ko, this message translates to:
+  /// **'{round}차 면접, {format}, {dateTime}'**
+  String interviewHeaderSemanticsNoCompany(
+    int round,
+    String format,
+    String dateTime,
+  );
+
+  /// No description provided for @reviewSectionTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 후기'**
+  String get reviewSectionTitle;
+
+  /// No description provided for @reviewEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 후기를 적지 않았어요'**
+  String get reviewEmpty;
+
+  /// No description provided for @writeReview.
+  ///
+  /// In ko, this message translates to:
+  /// **'후기 쓰기'**
+  String get writeReview;
+
+  /// No description provided for @showMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더 보기'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In ko, this message translates to:
+  /// **'접기'**
+  String get showLess;
+
+  /// No description provided for @showMoreReviewSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 후기 더 보기'**
+  String get showMoreReviewSemantics;
+
+  /// No description provided for @showLessReviewSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 후기 접기'**
+  String get showLessReviewSemantics;
+
+  /// No description provided for @questionsSectionTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 질문'**
+  String get questionsSectionTitle;
+
+  /// No description provided for @noAnswer.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변 없음'**
+  String get noAnswer;
+
+  /// No description provided for @questionCardSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} {name}. {content}. 자기 평가 {rating}점, {label}.'**
+  String questionCardSemantics(
+    String type,
+    String name,
+    String content,
+    int rating,
+    String label,
+  );
+
+  /// No description provided for @noAnswerSentence.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변 없음.'**
+  String get noAnswerSentence;
+
+  /// No description provided for @questionsEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 기록한 질문이 없어요'**
+  String get questionsEmptyTitle;
+
+  /// No description provided for @questionsEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'기억이 생생할 때 받은 질문과 내 답변을 남겨 두면, 다른 회사에서 같은 종류의 질문이 나왔을 때 모아 볼 수 있어요.'**
+  String get questionsEmptyBody;
+
+  /// No description provided for @questionsErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 불러오지 못했어요'**
+  String get questionsErrorTitle;
+
+  /// No description provided for @questionsLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 불러오는 중'**
+  String get questionsLoadingSemantics;
+
+  /// No description provided for @addQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 추가'**
+  String get addQuestion;
+
+  /// No description provided for @questionCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 저장했어요'**
+  String get questionCreated;
+
+  /// No description provided for @interviewNotFoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접 기록을 찾을 수 없어요'**
+  String get interviewNotFoundTitle;
+
+  /// No description provided for @deleteInterviewWithQuestionsBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{company}’ {round}차 면접 기록과 받은 질문 {count}개가 함께 삭제되며, 되돌릴 수 없어요.'**
+  String deleteInterviewWithQuestionsBody(String company, int round, int count);
+
+  /// No description provided for @deleteInterviewNoQuestionsBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{company}’ {round}차 면접 기록이 삭제되며, 되돌릴 수 없어요.'**
+  String deleteInterviewNoQuestionsBody(String company, int round);
+
+  /// No description provided for @questionDetailTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 기록'**
+  String get questionDetailTitle;
+
+  /// No description provided for @editQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 수정'**
+  String get editQuestion;
+
+  /// No description provided for @categoryChipSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리: {type}, {name}'**
+  String categoryChipSemantics(String type, String name);
+
+  /// No description provided for @selfRatingLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 평가'**
+  String get selfRatingLabel;
+
+  /// No description provided for @myAnswerLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 답변'**
+  String get myAnswerLabel;
+
+  /// No description provided for @answerEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 답변을 적지 않았어요'**
+  String get answerEmpty;
+
+  /// No description provided for @writeAnswer.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변 쓰기'**
+  String get writeAnswer;
+
+  /// No description provided for @categoryLinkTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{name}’ 질문 모아보기'**
+  String categoryLinkTitle(String name);
+
+  /// No description provided for @categoryLinkBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 회사 {count}곳에서도 이 카테고리 질문을 받았어요'**
+  String categoryLinkBody(int count);
+
+  /// No description provided for @categoryLinkSemanticsSuffix.
+  ///
+  /// In ko, this message translates to:
+  /// **'자세히 보기'**
+  String get categoryLinkSemanticsSuffix;
+
+  /// No description provided for @previousQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 질문'**
+  String get previousQuestion;
+
+  /// No description provided for @nextQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 질문'**
+  String get nextQuestion;
+
+  /// No description provided for @pagerPosition.
+  ///
+  /// In ko, this message translates to:
+  /// **'{index} / {total}'**
+  String pagerPosition(int index, int total);
+
+  /// No description provided for @pagerSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{total}개 중 {index}번째 질문'**
+  String pagerSemantics(int index, int total);
+
+  /// No description provided for @deleteQuestionDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 질문을 삭제할까요?'**
+  String get deleteQuestionDialogTitle;
+
+  /// No description provided for @deleteQuestionDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변과 자기 평가도 함께 삭제되고, 반복 질문 집계에서도 빠져요. 되돌릴 수 없어요.'**
+  String get deleteQuestionDialogBody;
+
+  /// No description provided for @questionDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 삭제했어요'**
+  String get questionDeleted;
+
+  /// No description provided for @questionNotFoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 찾을 수 없어요'**
+  String get questionNotFoundTitle;
+
+  /// No description provided for @questionFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 *'**
+  String get questionFieldLabel;
+
+  /// No description provided for @questionFieldHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 질문을 적어 주세요'**
+  String get questionFieldHint;
+
+  /// No description provided for @charCounter.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count} / {max}'**
+  String charCounter(int count, int max);
+
+  /// No description provided for @charCounterSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{max}자 중 {count}자'**
+  String charCounterSemantics(int count, int max);
+
+  /// No description provided for @categoryFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 *'**
+  String get categoryFieldLabel;
+
+  /// No description provided for @notSelected.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택 안 함'**
+  String get notSelected;
+
+  /// No description provided for @majorTypeGroupLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'대분류'**
+  String get majorTypeGroupLabel;
+
+  /// No description provided for @categoryTypeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'대분류를 고르면 세부 카테고리가 나와요.'**
+  String get categoryTypeHint;
+
+  /// No description provided for @customCategoriesCaption.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 추가한 카테고리'**
+  String get customCategoriesCaption;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 추가'**
+  String get addCategory;
+
+  /// No description provided for @categoryGroupSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} 카테고리'**
+  String categoryGroupSemantics(String type);
+
+  /// No description provided for @answerFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 답변'**
+  String get answerFieldLabel;
+
+  /// No description provided for @answerFieldHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'기억나는 만큼 적어 두세요 (나중에 써도 돼요)'**
+  String get answerFieldHint;
+
+  /// No description provided for @answerFieldHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'면접에서 실제로 한 답변'**
+  String get answerFieldHelper;
+
+  /// No description provided for @ratingFieldLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 평가 *'**
+  String get ratingFieldLabel;
+
+  /// No description provided for @ratingScaleMin.
+  ///
+  /// In ko, this message translates to:
+  /// **'1 매우 불만족'**
+  String get ratingScaleMin;
+
+  /// No description provided for @ratingScaleMax.
+  ///
+  /// In ko, this message translates to:
+  /// **'5 매우 만족'**
+  String get ratingScaleMax;
+
+  /// No description provided for @requiredHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'필수'**
+  String get requiredHint;
+
+  /// No description provided for @questionContentRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 입력하세요.'**
+  String get questionContentRequired;
+
+  /// No description provided for @questionContentTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문은 500자 이하로 입력하세요.'**
+  String get questionContentTooLong;
+
+  /// No description provided for @categoryRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리를 선택하세요.'**
+  String get categoryRequired;
+
+  /// No description provided for @answerTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변은 3000자 이하로 입력하세요.'**
+  String get answerTooLong;
+
+  /// No description provided for @ratingRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 평가를 선택하세요.'**
+  String get ratingRequired;
+
+  /// No description provided for @categoryNameRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 이름을 입력하세요.'**
+  String get categoryNameRequired;
+
+  /// No description provided for @categoryNameTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 이름은 30자 이하로 입력하세요.'**
+  String get categoryNameTooLong;
+
+  /// No description provided for @categoryGone.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택한 카테고리가 없어졌어요. 다시 선택해 주세요.'**
+  String get categoryGone;
+
+  /// No description provided for @invalidFieldsSnack.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인이 필요한 항목이 {count}개 있어요.'**
+  String invalidFieldsSnack(int count);
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 못했어요'**
+  String get saveFailed;
+
+  /// No description provided for @interviewGone.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 삭제된 면접이에요'**
+  String get interviewGone;
+
+  /// No description provided for @questionGone.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 삭제된 질문이에요'**
+  String get questionGone;
+
+  /// No description provided for @categoriesLoadError.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리를 불러오지 못했어요'**
+  String get categoriesLoadError;
+
+  /// No description provided for @categoriesLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리를 불러오는 중'**
+  String get categoriesLoadingSemantics;
+
+  /// No description provided for @addCategoryDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{type}’ 아래에 새 카테고리를 만들어요.'**
+  String addCategoryDialogBody(String type);
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 이름'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoryNameHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'추가하면 바로 선택돼요'**
+  String get categoryNameHelper;
+
+  /// No description provided for @add.
+  ///
+  /// In ko, this message translates to:
+  /// **'추가'**
+  String get add;
+
+  /// No description provided for @categoryDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{name}’ 카테고리가 이미 있어요.'**
+  String categoryDuplicate(String name);
+
+  /// No description provided for @selectExistingCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'기존 카테고리 선택'**
+  String get selectExistingCategory;
+
+  /// Network/5xx inside the add-category dialog; the handoff gives no copy, so this is the developer's
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리를 추가하지 못했어요. 다시 시도해 주세요.'**
+  String get addCategoryFailed;
+
+  /// No description provided for @categoryAddedAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{name}’ 카테고리를 추가하고 선택했어요'**
+  String categoryAddedAnnouncement(String name);
+
+  /// No description provided for @questionDiscardCreateTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'작성한 내용을 버릴까요?'**
+  String get questionDiscardCreateTitle;
+
+  /// No description provided for @questionDiscardEditTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'수정한 내용을 버릴까요?'**
+  String get questionDiscardEditTitle;
+
+  /// No description provided for @questionDiscardBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 않은 내용은 사라져요.'**
+  String get questionDiscardBody;
+
+  /// No description provided for @keepModifying.
+  ///
+  /// In ko, this message translates to:
+  /// **'계속 수정'**
+  String get keepModifying;
+
+  /// No description provided for @discard.
+  ///
+  /// In ko, this message translates to:
+  /// **'버리기'**
+  String get discard;
+
+  /// No description provided for @repeatedIntroAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 카테고리에서 2번 이상 받은 질문 · {count}개 카테고리'**
+  String repeatedIntroAll(int count);
+
+  /// No description provided for @repeatedIntroType.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} · {count}개 카테고리'**
+  String repeatedIntroType(String type, int count);
+
+  /// No description provided for @typeFilterGroupLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'대분류 필터'**
+  String get typeFilterGroupLabel;
+
+  /// No description provided for @questionCountRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 {count}개 · 최근 {date}'**
+  String questionCountRecent(int count, String date);
+
+  /// No description provided for @repeatedCardSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type}, {name}. {companies}개 회사에서 질문 {questions}개. 내 평가 평균 {average}점, {label}. 최근 {date}.'**
+  String repeatedCardSemantics(
+    String type,
+    String name,
+    int companies,
+    int questions,
+    String average,
+    String label,
+    String date,
+  );
+
+  /// No description provided for @repeatedEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 반복된 질문이 없어요'**
+  String get repeatedEmptyTitle;
+
+  /// No description provided for @repeatedEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 카테고리의 질문을 2번 이상 기록하면 여기에 모여요. 면접을 볼 때마다 받은 질문을 남겨 보세요.'**
+  String get repeatedEmptyBody;
+
+  /// No description provided for @goToApplications.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역으로 가기'**
+  String get goToApplications;
+
+  /// No description provided for @repeatedEmptyFilteredTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} 중 반복된 카테고리가 없어요'**
+  String repeatedEmptyFilteredTitle(String type);
+
+  /// No description provided for @repeatedEmptyPersonalityBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기소개, 이직 사유 같은 인성 질문을 2번 이상 받으면 여기에 보여요.'**
+  String get repeatedEmptyPersonalityBody;
+
+  /// No description provided for @repeatedEmptyJobBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'직무 이해, 전문 지식 같은 직무 질문을 2번 이상 받으면 여기에 보여요.'**
+  String get repeatedEmptyJobBody;
+
+  /// No description provided for @repeatedEmptyEtcBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'처우·연봉, 역질문 같은 기타 질문을 2번 이상 받으면 여기에 보여요.'**
+  String get repeatedEmptyEtcBody;
+
+  /// No description provided for @showAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 보기'**
+  String get showAll;
+
+  /// No description provided for @repeatedErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 질문을 불러오지 못했어요'**
+  String get repeatedErrorTitle;
+
+  /// No description provided for @repeatedLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 질문을 불러오는 중'**
+  String get repeatedLoadingSemantics;
+
+  /// No description provided for @categoryTypeLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} 카테고리'**
+  String categoryTypeLine(String type);
+
+  /// No description provided for @categoryQuestionsSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 질문 · 최근 면접 순'**
+  String get categoryQuestionsSection;
+
+  /// No description provided for @answerNotWritten.
+  ///
+  /// In ko, this message translates to:
+  /// **'답변을 적지 않았어요'**
+  String get answerNotWritten;
+
+  /// No description provided for @roundDateLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'{round}차 면접 · {date}'**
+  String roundDateLine(int round, String date);
+
+  /// No description provided for @categoryQuestionSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{company}, {position}, {round}차 면접, {date}. 질문: {content}. 자기 평가 {rating}점, {label}. 답변: {answer}.'**
+  String categoryQuestionSemantics(
+    String company,
+    String position,
+    int round,
+    String date,
+    String content,
+    int rating,
+    String label,
+    String answer,
+  );
+
+  /// No description provided for @categorySummarySemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{type} 카테고리, {companies}개 회사, 질문 {questions}개, 내 평가 평균 {average}점 {label}'**
+  String categorySummarySemantics(
+    String type,
+    int companies,
+    int questions,
+    String average,
+    String label,
+  );
+
+  /// No description provided for @categoryEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 카테고리에 남은 질문이 없어요'**
+  String get categoryEmptyTitle;
+
+  /// No description provided for @categoryEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문이 삭제되었거나 다른 카테고리로 옮겨졌어요.'**
+  String get categoryEmptyBody;
+
+  /// No description provided for @backToRepeated.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 질문 목록으로'**
+  String get backToRepeated;
+
+  /// No description provided for @categoryNotFoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리를 찾을 수 없어요'**
+  String get categoryNotFoundTitle;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ko'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ko':
+      return AppLocalizationsKo();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -1,0 +1,542 @@
+import 'dart:async';
+
+import 'package:interview_loop/config/dependencies.dart';
+import 'package:interview_loop/data/repositories/application/application_repository.dart';
+import 'package:interview_loop/data/repositories/category/category_repository.dart';
+import 'package:interview_loop/data/repositories/interview/interview_repository.dart';
+import 'package:interview_loop/data/repositories/question/question_repository.dart';
+import 'package:interview_loop/data/repositories/repeated_question/repeated_question_repository.dart';
+import 'package:interview_loop/domain/models/app_exception.dart';
+import 'package:interview_loop/domain/models/application.dart';
+import 'package:interview_loop/domain/models/application_input.dart';
+import 'package:interview_loop/domain/models/application_query.dart';
+import 'package:interview_loop/domain/models/category.dart';
+import 'package:interview_loop/domain/models/interview.dart';
+import 'package:interview_loop/domain/models/question.dart';
+import 'package:interview_loop/domain/models/repeated_question.dart';
+import 'package:interview_loop/utils/result.dart';
+
+import 'models.dart';
+
+typedef ListHandler = Future<Result<PagedList<Application>>> Function(
+  ApplicationFilter filter,
+  int page,
+);
+
+/// In-memory [ApplicationRepository]. Set the `*Error` fields to make a call
+/// fail, or [listHandler] to control list responses (e.g. with a Completer).
+class FakeApplicationRepository implements ApplicationRepository {
+  FakeApplicationRepository({
+    List<Application> applications = const [],
+    this.pageSize = ApplicationRepository.pageSize,
+  }) : _applications = [...applications];
+
+  final List<Application> _applications;
+  final int pageSize;
+
+  /// Every list request, in order.
+  final listCalls = <({ApplicationFilter filter, int page})>[];
+  ListHandler? listHandler;
+  Exception? listError;
+  Exception? getError;
+  Exception? createError;
+  Exception? updateError;
+  Exception? changeResultError;
+  Exception? changeStageError;
+  Exception? deleteError;
+
+  /// Every create / update request, in order.
+  final createCalls = <({ApplicationInput input, StageChange stage})>[];
+  final updateCalls = <({int id, ApplicationInput input})>[];
+
+  /// When set, create / update wait for this before answering.
+  Completer<void>? saveGate;
+
+  /// Result set on the stored application when a stage change answers 409
+  /// (simulates a change made elsewhere).
+  ApplicationResult? resultOnConflict;
+
+  List<Application> get applications => List.unmodifiable(_applications);
+
+  @override
+  Future<Result<PagedList<Application>>> getApplications({
+    required ApplicationFilter filter,
+    required int page,
+  }) async {
+    listCalls.add((filter: filter, page: page));
+    if (listHandler case final handler?) return handler(filter, page);
+    if (listError case final error?) return Result.error(error);
+    final matching = _applications
+        .where(
+          (a) =>
+              (filter.result == null || a.result == filter.result) &&
+              (filter.stageType == null || a.stageType == filter.stageType),
+        )
+        .toList();
+    final start = page * pageSize;
+    final items = matching.skip(start).take(pageSize).toList();
+    return Result.ok(
+      PagedList(
+        items: items,
+        page: page,
+        totalElements: matching.length,
+        hasNext: start + items.length < matching.length,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<Application>> getApplication(int id) async {
+    if (getError case final error?) return Result.error(error);
+    final found = _find(id);
+    return found == null
+        ? const Result.error(NotFoundException())
+        : Result.ok(found);
+  }
+
+  @override
+  Future<Result<Application>> createApplication(
+    ApplicationInput input, {
+    required StageChange stage,
+  }) async {
+    createCalls.add((input: input, stage: stage));
+    if (saveGate case final gate?) await gate.future;
+    if (createError case final error?) return Result.error(error);
+    final id = _applications.fold(0, (max, a) => a.id > max ? a.id : max) + 1;
+    final created = Application(
+      id: id,
+      companyName: input.companyName.trim(),
+      position: input.position.trim(),
+      source: input.source,
+      jobPostingUrl: _trimToNull(input.jobPostingUrl),
+      deadline: input.deadline,
+      appliedAt: input.appliedAt,
+      stageType: stage.stageType,
+      stageName: _trimToNull(stage.stageName),
+      result: ApplicationResult.inProgress,
+      memo: _trimToNull(input.memo),
+      createdAt: DateTime(2026, 12, 15, 9),
+      updatedAt: DateTime(2026, 12, 15, 9),
+    );
+    _applications.insert(0, created);
+    return Result.ok(created);
+  }
+
+  @override
+  Future<Result<Application>> updateApplication(
+    int id,
+    ApplicationInput input,
+  ) async {
+    updateCalls.add((id: id, input: input));
+    if (saveGate case final gate?) await gate.future;
+    if (updateError case final error?) return Result.error(error);
+    return _update(
+      id,
+      (a) => Application(
+        id: a.id,
+        companyName: input.companyName.trim(),
+        position: input.position.trim(),
+        source: input.source,
+        jobPostingUrl: _trimToNull(input.jobPostingUrl),
+        deadline: input.deadline,
+        appliedAt: input.appliedAt,
+        stageType: a.stageType,
+        stageName: a.stageName,
+        result: a.result,
+        memo: _trimToNull(input.memo),
+        createdAt: a.createdAt,
+        updatedAt: a.updatedAt,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<Application>> changeResult(
+    int id,
+    ApplicationResult result,
+  ) async {
+    if (changeResultError case final error?) return Result.error(error);
+    return _update(id, (a) => copyApplication(a, result: result));
+  }
+
+  @override
+  Future<Result<Application>> changeStage(int id, StageChange change) async {
+    if (changeStageError case final error?) {
+      if (error is ConflictException && resultOnConflict != null) {
+        _update(id, (a) => copyApplication(a, result: resultOnConflict));
+      }
+      return Result.error(error);
+    }
+    final name = change.stageName?.trim();
+    return _update(
+      id,
+      (a) => copyApplication(
+        a,
+        stageType: change.stageType,
+        stageName: name,
+        clearStageName: name == null || name.isEmpty,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteApplication(int id) async {
+    if (deleteError case final error?) return Result.error(error);
+    final before = _applications.length;
+    _applications.removeWhere((a) => a.id == id);
+    return before == _applications.length
+        ? const Result.error(NotFoundException())
+        : const Result.ok(null);
+  }
+
+  Application? _find(int id) =>
+      _applications.where((a) => a.id == id).firstOrNull;
+
+  Result<Application> _update(int id, Application Function(Application) f) {
+    final index = _applications.indexWhere((a) => a.id == id);
+    if (index < 0) return const Result.error(NotFoundException());
+    final updated = f(_applications[index]);
+    _applications[index] = updated;
+    return Result.ok(updated);
+  }
+}
+
+/// In-memory [InterviewRepository].
+class FakeInterviewRepository implements InterviewRepository {
+  FakeInterviewRepository({List<Interview> interviews = const []})
+    : _interviews = [...interviews];
+
+  final List<Interview> _interviews;
+  Exception? error;
+  Exception? getError;
+  Exception? createError;
+  Exception? updateError;
+  Exception? deleteError;
+
+  /// When set, calls wait for this before answering.
+  Completer<void>? gate;
+
+  /// When set, create / update / delete wait for this before answering.
+  Completer<void>? saveGate;
+
+  /// Every create / update request, in order.
+  final saveCalls =
+      <({int applicationId, int? interviewId, InterviewInput input})>[];
+
+  List<Interview> get interviews => List.unmodifiable(_interviews);
+
+  @override
+  Future<Result<List<Interview>>> getInterviews(int applicationId) async {
+    if (gate case final gate?) await gate.future;
+    if (error case final error?) return Result.error(error);
+    final list =
+        _interviews.where((i) => i.applicationId == applicationId).toList()
+          ..sort((a, b) => a.interviewedAt.compareTo(b.interviewedAt));
+    return Result.ok(list);
+  }
+
+  @override
+  Future<Result<Interview>> getInterview(
+    int applicationId,
+    int interviewId,
+  ) async {
+    if (gate case final gate?) await gate.future;
+    if (getError case final error?) return Result.error(error);
+    final found = _interviews
+        .where((i) => i.id == interviewId && i.applicationId == applicationId)
+        .firstOrNull;
+    return found == null
+        ? const Result.error(NotFoundException())
+        : Result.ok(found);
+  }
+
+  @override
+  Future<Result<Interview>> createInterview(
+    int applicationId,
+    InterviewInput input,
+  ) async {
+    saveCalls.add((
+      applicationId: applicationId,
+      interviewId: null,
+      input: input,
+    ));
+    if (saveGate case final gate?) await gate.future;
+    if (createError case final error?) return Result.error(error);
+    final id = _interviews.fold(0, (max, i) => i.id > max ? i.id : max) + 1;
+    final created = _fromInput(id, applicationId, input);
+    _interviews.add(created);
+    return Result.ok(created);
+  }
+
+  @override
+  Future<Result<Interview>> updateInterview(
+    int applicationId,
+    int interviewId,
+    InterviewInput input,
+  ) async {
+    saveCalls.add((
+      applicationId: applicationId,
+      interviewId: interviewId,
+      input: input,
+    ));
+    if (saveGate case final gate?) await gate.future;
+    if (updateError case final error?) return Result.error(error);
+    final index = _interviews.indexWhere(
+      (i) => i.id == interviewId && i.applicationId == applicationId,
+    );
+    if (index < 0) return const Result.error(NotFoundException());
+    final updated = _fromInput(interviewId, applicationId, input);
+    _interviews[index] = updated;
+    return Result.ok(updated);
+  }
+
+  @override
+  Future<Result<void>> deleteInterview(
+    int applicationId,
+    int interviewId,
+  ) async {
+    if (saveGate case final gate?) await gate.future;
+    if (deleteError case final error?) return Result.error(error);
+    final before = _interviews.length;
+    _interviews.removeWhere(
+      (i) => i.id == interviewId && i.applicationId == applicationId,
+    );
+    return before == _interviews.length
+        ? const Result.error(NotFoundException())
+        : const Result.ok(null);
+  }
+
+  static Interview _fromInput(
+    int id,
+    int applicationId,
+    InterviewInput input,
+  ) => Interview(
+    id: id,
+    applicationId: applicationId,
+    round: input.round,
+    format: input.format,
+    interviewedAt: input.interviewedAt,
+    review: _trimToNull(input.review),
+  );
+}
+
+String? _trimToNull(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+/// In-memory [QuestionRepository]. Categories are looked up in [categories]
+/// so saved questions carry the right type and name.
+class FakeQuestionRepository implements QuestionRepository {
+  FakeQuestionRepository({
+    List<Question> questions = const [],
+    List<Category>? categories,
+  }) : _questions = [...questions],
+       categories = categories ?? testCategories();
+
+  final List<Question> _questions;
+  List<Category> categories;
+  Exception? listError;
+  Exception? getError;
+  Exception? saveError;
+  Exception? deleteError;
+
+  /// When set, list / get wait for this before answering.
+  Completer<void>? gate;
+
+  /// When set, create / update / delete wait for this before answering.
+  Completer<void>? saveGate;
+
+  final saveCalls =
+      <({int? interviewId, int? questionId, QuestionInput input})>[];
+  final getCalls = <int>[];
+
+  List<Question> get questions => List.unmodifiable(_questions);
+
+  @override
+  Future<Result<List<Question>>> getQuestions(int interviewId) async {
+    if (gate case final gate?) await gate.future;
+    if (listError case final error?) return Result.error(error);
+    return Result.ok(
+      _questions.where((q) => q.interviewId == interviewId).toList()
+        ..sort((a, b) => a.id.compareTo(b.id)),
+    );
+  }
+
+  @override
+  Future<Result<Question>> getQuestion(int id) async {
+    getCalls.add(id);
+    if (gate case final gate?) await gate.future;
+    if (getError case final error?) return Result.error(error);
+    final found = _questions.where((q) => q.id == id).firstOrNull;
+    return found == null
+        ? const Result.error(NotFoundException())
+        : Result.ok(found);
+  }
+
+  @override
+  Future<Result<Question>> createQuestion(
+    int interviewId,
+    QuestionInput input,
+  ) async {
+    saveCalls.add((interviewId: interviewId, questionId: null, input: input));
+    if (saveGate case final gate?) await gate.future;
+    if (saveError case final error?) return Result.error(error);
+    final id = _questions.fold(0, (max, q) => q.id > max ? q.id : max) + 1;
+    final created = _fromInput(id, interviewId, input);
+    if (created == null) return const Result.error(NotFoundException());
+    _questions.add(created);
+    return Result.ok(created);
+  }
+
+  @override
+  Future<Result<Question>> updateQuestion(int id, QuestionInput input) async {
+    saveCalls.add((interviewId: null, questionId: id, input: input));
+    if (saveGate case final gate?) await gate.future;
+    if (saveError case final error?) return Result.error(error);
+    final index = _questions.indexWhere((q) => q.id == id);
+    if (index < 0) return const Result.error(NotFoundException());
+    final updated = _fromInput(id, _questions[index].interviewId, input);
+    if (updated == null) return const Result.error(NotFoundException());
+    _questions[index] = updated;
+    return Result.ok(updated);
+  }
+
+  @override
+  Future<Result<void>> deleteQuestion(int id) async {
+    if (saveGate case final gate?) await gate.future;
+    if (deleteError case final error?) return Result.error(error);
+    final before = _questions.length;
+    _questions.removeWhere((q) => q.id == id);
+    return before == _questions.length
+        ? const Result.error(NotFoundException())
+        : const Result.ok(null);
+  }
+
+  Question? _fromInput(int id, int interviewId, QuestionInput input) {
+    final category = categories
+        .where((c) => c.id == input.categoryId)
+        .firstOrNull;
+    if (category == null) return null;
+    return Question(
+      id: id,
+      interviewId: interviewId,
+      questionType: category.type,
+      categoryId: category.id,
+      categoryName: category.name,
+      content: input.content.trim(),
+      answer: _trimToNull(input.answer),
+      rating: input.rating,
+    );
+  }
+}
+
+/// In-memory [CategoryRepository] with the server's duplicate rule (same
+/// type, trimmed exact name → 409).
+class FakeCategoryRepository implements CategoryRepository {
+  FakeCategoryRepository({List<Category>? categories})
+    : _categories = [...(categories ?? testCategories())];
+
+  final List<Category> _categories;
+  Exception? listError;
+  Exception? createError;
+
+  /// When set, [getCategories] waits for this.
+  Completer<void>? gate;
+
+  int listCalls = 0;
+  final createCalls = <({QuestionType type, String name})>[];
+
+  List<Category> get categories => List.unmodifiable(_categories);
+
+  /// Simulates a category created on another device.
+  void addElsewhere(Category category) => _categories.add(category);
+
+  /// Simulates a category deleted elsewhere.
+  void removeElsewhere(int id) => _categories.removeWhere((c) => c.id == id);
+
+  @override
+  Future<Result<List<Category>>> getCategories() async {
+    listCalls++;
+    if (gate case final gate?) await gate.future;
+    if (listError case final error?) return Result.error(error);
+    return Result.ok([..._categories]);
+  }
+
+  @override
+  Future<Result<Category>> createCategory(
+    QuestionType type,
+    String name,
+  ) async {
+    createCalls.add((type: type, name: name));
+    if (createError case final error?) return Result.error(error);
+    final trimmed = name.trim();
+    if (_categories.any((c) => c.type == type && c.name == trimmed)) {
+      return const Result.error(ConflictException());
+    }
+    final id = _categories.fold(0, (max, c) => c.id > max ? c.id : max) + 1;
+    final created = Category(id: id, type: type, name: trimmed, builtIn: false);
+    _categories.add(created);
+    return Result.ok(created);
+  }
+}
+
+/// [RepeatedQuestionRepository] answering from fixed data.
+class FakeRepeatedQuestionRepository implements RepeatedQuestionRepository {
+  FakeRepeatedQuestionRepository({
+    this.repeated = const [],
+    Map<int, List<CategoryQuestion>>? byCategory,
+  }) : byCategory = byCategory ?? {};
+
+  List<RepeatedCategory> repeated;
+  Map<int, List<CategoryQuestion>> byCategory;
+  Exception? listError;
+  Exception? detailError;
+
+  /// When set, calls wait for this before answering.
+  Completer<void>? gate;
+
+  final listCalls = <QuestionType?>[];
+  final detailCalls = <int>[];
+
+  @override
+  Future<Result<List<RepeatedCategory>>> getRepeatedCategories({
+    QuestionType? type,
+    int minCount = RepeatedQuestionRepository.defaultMinCount,
+  }) async {
+    listCalls.add(type);
+    if (gate case final gate?) await gate.future;
+    if (listError case final error?) return Result.error(error);
+    return Result.ok(
+      repeated.where((r) => type == null || r.questionType == type).toList(),
+    );
+  }
+
+  @override
+  Future<Result<List<CategoryQuestion>>> getCategoryQuestions(
+    int categoryId,
+  ) async {
+    detailCalls.add(categoryId);
+    if (gate case final gate?) await gate.future;
+    if (detailError case final error?) return Result.error(error);
+    final items = byCategory[categoryId];
+    return items == null
+        ? const Result.error(NotFoundException())
+        : Result.ok(items);
+  }
+}
+
+/// Dependencies over fakes; unspecified repositories are empty fakes.
+AppDependencies testDependencies({
+  ApplicationRepository? applications,
+  InterviewRepository? interviews,
+  QuestionRepository? questions,
+  CategoryRepository? categories,
+  RepeatedQuestionRepository? repeated,
+}) => AppDependencies(
+  applicationRepository: applications ?? FakeApplicationRepository(),
+  interviewRepository: interviews ?? FakeInterviewRepository(),
+  questionRepository: questions ?? FakeQuestionRepository(),
+  categoryRepository: categories ?? FakeCategoryRepository(),
+  repeatedQuestionRepository: repeated ?? FakeRepeatedQuestionRepository(),
+);
