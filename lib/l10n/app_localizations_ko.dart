@@ -396,9 +396,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get selectTapHint => '선택';
-
-  @override
   String fieldTooLong(int max) {
     return '$max자 이하로 입력해 주세요.';
   }
@@ -407,9 +404,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String fieldTooSmall(int min) {
     return '$min 이상으로 입력해 주세요.';
   }
-
-  @override
-  String get formCheckInput => '저장하지 못했어요. 입력한 내용을 확인해 주세요.';
 
   @override
   String get discardDialogTitle => '저장하지 않고 나갈까요?';
@@ -427,41 +421,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get applicationCreateTitle => '지원 내역 추가';
 
   @override
-  String get companyNameLabel => '회사명';
+  String get companyNameLabel => '회사명 *';
 
   @override
-  String get companyNameRequired => '회사명을 입력해 주세요.';
+  String get companyNameRequired => '회사명은 필수입니다.';
 
   @override
-  String get positionLabel => '포지션';
+  String get positionLabel => '포지션 *';
 
   @override
-  String get positionHelper => '예: 백엔드 개발자 (Java/Spring)';
-
-  @override
-  String get positionRequired => '포지션을 입력해 주세요.';
+  String get positionRequired => '포지션은 필수입니다.';
 
   @override
   String get sourceLabel => '지원 경로';
 
   @override
-  String get sourceRequired => '지원 경로를 선택해 주세요.';
+  String get sourceRequired => '지원 경로는 필수입니다.';
 
   @override
-  String get jobPostingUrlLabel => '공고 링크 (선택)';
+  String get jobPostingUrlLabel => '공고 링크';
 
   @override
-  String get jobPostingUrlHelper => '공고 페이지 주소를 붙여 넣으세요.';
+  String get jobPostingUrlHelper => '주소만 붙여 넣으면 돼요. https://는 자동으로 붙여요';
 
   @override
-  String get jobPostingUrlInvalid =>
-      '링크 형식이 올바르지 않아요. 예: https://example.com/jobs/1';
+  String get jobPostingUrlInvalid => '링크에 공백이 있어요. 주소를 다시 확인해 주세요.';
 
   @override
-  String get appliedAtFieldLabel => '지원일 (선택)';
+  String get appliedAtFieldLabel => '지원일';
 
   @override
-  String get deadlineFieldLabel => '마감일 (선택)';
+  String get deadlineFieldLabel => '마감일';
 
   @override
   String get appliedAtPickerHelp => '지원일 선택';
@@ -473,22 +463,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stageFieldLabel => '현재 단계';
 
   @override
-  String get stageRequired => '단계를 선택해 주세요.';
+  String get stageRequired => '단계는 필수입니다.';
 
   @override
-  String get memoFieldLabel => '메모 (선택)';
+  String get memoFieldLabel => '메모';
 
   @override
-  String get editStageNotice => '단계와 결과는 지원 내역 상세 화면에서 바꿀 수 있어요.';
+  String get editStageNotice => '단계는 지원 내역 화면의 ‘단계 변경’에서 바꿀 수 있어요.';
 
   @override
   String get applicationCreated => '지원 내역을 추가했어요';
 
   @override
-  String get applicationUpdated => '지원 내역을 수정했어요';
-
-  @override
-  String get interviewEditTitle => '면접 기록 수정';
+  String get interviewEditTitle => '면접 수정';
 
   @override
   String get roundLabel => '면접 차수';
@@ -497,19 +484,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roundSuffix => '차';
 
   @override
-  String get roundRequired => '면접 차수를 입력해 주세요.';
-
-  @override
-  String get roundInvalid => '숫자로 입력해 주세요.';
+  String get roundRequired => '면접 차수는 필수입니다.';
 
   @override
   String get formatLabel => '면접 형식';
 
   @override
-  String get formatRequired => '면접 형식을 선택해 주세요.';
-
-  @override
-  String get interviewedAtLabel => '면접 일시';
+  String get formatRequired => '면접 형식은 필수입니다.';
 
   @override
   String get interviewDateLabel => '날짜';
@@ -518,10 +499,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get interviewTimeLabel => '시간';
 
   @override
-  String get interviewDateRequired => '면접 날짜를 선택해 주세요.';
+  String get interviewDateRequired => '면접 날짜를 선택하세요.';
 
   @override
-  String get interviewTimeRequired => '면접 시간을 선택해 주세요.';
+  String get interviewTimeRequired => '면접 시간을 선택하세요.';
 
   @override
   String get interviewDatePickerHelp => '면접 날짜 선택';
@@ -530,10 +511,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get interviewTimePickerHelp => '면접 시간 선택';
 
   @override
-  String get reviewLabel => '면접 후기 (선택)';
-
-  @override
-  String get reviewHelper => '분위기, 기억에 남는 질문, 아쉬웠던 점을 적어 두세요.';
+  String get reviewLabel => '면접 후기';
 
   @override
   String get deleteInterview => '면접 기록 삭제';
@@ -550,10 +528,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteFailedInline => '삭제하지 못했어요. 다시 시도해 주세요.';
 
   @override
-  String get interviewCreated => '면접 기록을 추가했어요';
-
-  @override
-  String get interviewUpdated => '면접 기록을 수정했어요';
+  String get interviewCreated => '면접을 추가했어요';
 
   @override
   String get interviewDeleted => '면접 기록을 삭제했어요';
@@ -969,11 +944,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discard => '버리기';
 
   @override
-  String repeatedIntroAll(int count) {
-    return '같은 카테고리에서 2번 이상 받은 질문 · $count개 카테고리';
-  }
-
-  @override
   String repeatedIntroType(String type, int count) {
     return '$type · $count개 카테고리';
   }
@@ -1000,30 +970,29 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get repeatedEmptyTitle => '아직 반복된 질문이 없어요';
+  String get repeatedEmptyTitle => '아직 기록한 질문이 없어요';
 
   @override
   String get repeatedEmptyBody =>
-      '같은 카테고리의 질문을 2번 이상 기록하면 여기에 모여요. 면접을 볼 때마다 받은 질문을 남겨 보세요.';
+      '면접에서 받은 질문을 남기면, 여러 회사에서 나온 질문이 카테고리별로 여기에 모여요.';
 
   @override
   String get goToApplications => '지원 내역으로 가기';
 
   @override
   String repeatedEmptyFilteredTitle(String type) {
-    return '$type 중 반복된 카테고리가 없어요';
+    return '$type은 아직 기록하지 않았어요';
   }
 
   @override
   String get repeatedEmptyPersonalityBody =>
-      '자기소개, 이직 사유 같은 인성 질문을 2번 이상 받으면 여기에 보여요.';
+      '자기소개, 이직 사유 같은 인성 질문을 기록하면 여기에 보여요.';
 
   @override
-  String get repeatedEmptyJobBody =>
-      '직무 이해, 전문 지식 같은 직무 질문을 2번 이상 받으면 여기에 보여요.';
+  String get repeatedEmptyJobBody => '직무 이해, 전문 지식 같은 직무 질문을 기록하면 여기에 보여요.';
 
   @override
-  String get repeatedEmptyEtcBody => '처우·연봉, 역질문 같은 기타 질문을 2번 이상 받으면 여기에 보여요.';
+  String get repeatedEmptyEtcBody => '처우·연봉, 역질문 같은 기타 질문을 기록하면 여기에 보여요.';
 
   @override
   String get showAll => '전체 보기';
@@ -1086,4 +1055,278 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get categoryNotFoundTitle => '카테고리를 찾을 수 없어요';
+
+  @override
+  String repeatedIntroMulti(int count) {
+    return '회사 2곳 이상에서 받은 질문 · $count개 카테고리';
+  }
+
+  @override
+  String repeatedIntroEverything(int count) {
+    return '기록한 질문의 모든 카테고리 · $count개';
+  }
+
+  @override
+  String repeatedIntroTypeMulti(String type, int count) {
+    return '$type · 회사 2곳 이상 · $count개 카테고리';
+  }
+
+  @override
+  String get showSingleCompanySwitch => '회사 1곳만 나온 것도 보기';
+
+  @override
+  String hiddenSingleCompanyCount(int count) {
+    return '회사 1곳에서만 나온 카테고리 $count개 숨김';
+  }
+
+  @override
+  String get sectionMultiCompany => '회사 2곳 이상에서 나온 카테고리';
+
+  @override
+  String get sectionSingleCompany => '회사 1곳에서만 나온 카테고리';
+
+  @override
+  String sectionCount(int count) {
+    return '$count개';
+  }
+
+  @override
+  String get repeatedNoMultiTitle => '아직 여러 회사에서 나온 카테고리가 없어요';
+
+  @override
+  String get repeatedNoMultiBody =>
+      '지금까지 기록한 질문은 모두 회사 1곳에서만 나왔어요. 다른 회사 면접에서도 같은 카테고리의 질문을 받으면 여기에 모여요.';
+
+  @override
+  String repeatedFilteredNoMultiTitle(String type) {
+    return '$type은 아직 여러 회사에서 나오지 않았어요';
+  }
+
+  @override
+  String repeatedFilteredNoMultiBody(String type, int count) {
+    return '회사 1곳에서만 나온 $type 카테고리가 $count개 있어요.';
+  }
+
+  @override
+  String get singleRatingLabel => '내 평가';
+
+  @override
+  String repeatedCardSemanticsSingle(
+    String type,
+    String name,
+    int companies,
+    int questions,
+    String average,
+    String label,
+    String date,
+  ) {
+    return '$type, $name. $companies개 회사에서 질문 $questions개. 내 평가 $average점, $label. 최근 $date.';
+  }
+
+  @override
+  String singleCompanyShownAnnouncement(int count) {
+    return '회사 1곳에서만 나온 카테고리 $count개를 함께 보여요';
+  }
+
+  @override
+  String get singleCompanyHiddenAnnouncement => '회사 2곳 이상에서 나온 카테고리만 보여요';
+
+  @override
+  String get manageCategories => '관리';
+
+  @override
+  String get manageCategoriesSemantics => '직접 추가한 카테고리 관리';
+
+  @override
+  String get manageSheetTitle => '내 카테고리 관리';
+
+  @override
+  String manageSheetSubtitle(String type, int count) {
+    return '$type · 직접 추가한 카테고리 $count개';
+  }
+
+  @override
+  String builtInLockNote(String names, int count) {
+    return '기본 카테고리($names 등 $count개)는 이름을 바꾸거나 삭제할 수 없어요.';
+  }
+
+  @override
+  String get currentlySelectedCategory => '지금 선택한 카테고리';
+
+  @override
+  String get renameCategory => '이름 바꾸기';
+
+  @override
+  String renameCategorySemantics(String name) {
+    return '‘$name’ 이름 바꾸기';
+  }
+
+  @override
+  String deleteCategorySemantics(String name) {
+    return '‘$name’ 삭제';
+  }
+
+  @override
+  String get manageEmptyTitle => '직접 추가한 카테고리가 없어요';
+
+  @override
+  String get manageEmptyBody =>
+      '질문 폼의 ‘카테고리 추가’로 만든 카테고리만 여기서 이름을 바꾸거나 삭제할 수 있어요.';
+
+  @override
+  String renameCategoryBody(String name) {
+    return '‘$name’ 카테고리의 새 이름을 입력하세요.';
+  }
+
+  @override
+  String get renameCategoryHelper => '이 카테고리로 기록한 질문에도 새 이름이 보여요';
+
+  @override
+  String renameCategoryDuplicate(String name) {
+    return '‘$name’ 카테고리가 이미 있어요. 다른 이름을 입력하세요.';
+  }
+
+  @override
+  String deleteCategoryTitle(String name) {
+    return '‘$name’ 카테고리를 삭제할까요?';
+  }
+
+  @override
+  String get deleteCategoryBody =>
+      '삭제하면 되돌릴 수 없어요. 이 카테고리로 기록한 질문이 있으면 삭제되지 않아요.';
+
+  @override
+  String get categoryInUseTitle => '이 카테고리로 기록한 질문이 있어서 지금은 삭제할 수 없어요';
+
+  @override
+  String get categoryInUseBody =>
+      '기록은 그대로 안전해요. 질문들의 카테고리를 다른 것으로 바꾸면 삭제할 수 있어요.';
+
+  @override
+  String get viewCategoryQuestions => '이 카테고리 질문 보기';
+
+  @override
+  String get categoryCannotChange => '이 카테고리는 바꿀 수 없어요';
+
+  @override
+  String get categoryAlreadyDeleted => '이미 삭제된 카테고리예요';
+
+  @override
+  String categoryRenamedAnnouncement(String name) {
+    return '이름을 ‘$name’(으)로 바꿨어요';
+  }
+
+  @override
+  String categoryDeletedAnnouncement(String name) {
+    return '‘$name’ 카테고리를 삭제했어요';
+  }
+
+  @override
+  String categoryDeletedSelectionClearedAnnouncement(String name) {
+    return '‘$name’ 카테고리를 삭제했어요. 선택한 카테고리도 해제됐어요.';
+  }
+
+  @override
+  String get confirm => '확인';
+
+  @override
+  String get companyNameHint => '지원한 회사 이름을 적어 주세요';
+
+  @override
+  String get companyNameTooLong => '회사명은 100자 이하로 입력하세요';
+
+  @override
+  String get positionHint => '예: 백엔드 개발자';
+
+  @override
+  String get positionTooLong => '포지션은 100자 이하로 입력하세요';
+
+  @override
+  String get sourceFieldLabel => '지원 경로 *';
+
+  @override
+  String get stageFormLabel => '현재 단계 *';
+
+  @override
+  String get stageResultInfo =>
+      '결과는 ‘진행 중’으로 시작해요. 합격·불합격은 저장한 뒤 상세 화면에서 바꿀 수 있어요.';
+
+  @override
+  String get stageNameTooLong => '단계 이름은 100자 이하로 입력하세요';
+
+  @override
+  String get clearAppliedAt => '지원일 지우기';
+
+  @override
+  String get clearDeadline => '마감일 지우기';
+
+  @override
+  String get datePlaceholder => '날짜 선택';
+
+  @override
+  String get jobPostingUrlHint => 'https://';
+
+  @override
+  String get jobPostingUrlTooLong => '공고 링크는 2000자 이하로 입력하세요';
+
+  @override
+  String get memoTooLong => '메모는 1000자 이하로 입력하세요';
+
+  @override
+  String editStageLockedNotice(String result) {
+    return '결과가 ‘$result’(으)로 확정되어 단계는 바꿀 수 없어요. 결과를 ‘진행 중’으로 되돌리면 지원 내역 화면에서 다시 바꿀 수 있어요.';
+  }
+
+  @override
+  String stageBoxSemantics(String stage, String note) {
+    return '현재 단계, $stage. $note';
+  }
+
+  @override
+  String get roundFieldLabel => '면접 차수 *';
+
+  @override
+  String get roundTooSmall => '면접 차수는 1 이상이어야 합니다.';
+
+  @override
+  String roundValue(int round) {
+    return '$round차';
+  }
+
+  @override
+  String get decreaseRound => '차수 줄이기';
+
+  @override
+  String get increaseRound => '차수 늘리기';
+
+  @override
+  String roundSuggestionHelper(int round, String date) {
+    return '지난 면접($round차 · $date) 다음 차수로 채웠어요';
+  }
+
+  @override
+  String sameRoundNotice(int round, String date) {
+    return '이미 $round차 면접 기록이 있어요 ($date). 그대로 저장하면 $round차 기록이 하나 더 생겨요.';
+  }
+
+  @override
+  String get formatFieldLabel => '면접 형식 *';
+
+  @override
+  String get interviewedAtFieldLabel => '면접 일시 *';
+
+  @override
+  String get interviewDateSemanticsLabel => '면접 날짜';
+
+  @override
+  String get interviewTimeSemanticsLabel => '면접 시간';
+
+  @override
+  String get timePlaceholder => '선택';
+
+  @override
+  String get reviewHint => '분위기, 면접관, 아쉬웠던 점을 적어 두세요 (나중에 써도 돼요)';
+
+  @override
+  String get reviewTooLong => '면접 후기는 2000자 이하로 입력하세요.';
 }

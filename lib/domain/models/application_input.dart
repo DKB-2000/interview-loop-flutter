@@ -1,14 +1,14 @@
 import 'application.dart';
 import 'application_query.dart';
 
-/// Client-side input limits for applications.
-///
-/// [memoMax] mirrors the backend's `@Size(max = 1000)`. The other text
-/// fields have no `@Size` on the server, but their columns are the JPA
-/// default `VARCHAR(255)`, so longer values would fail in the database.
-/// The app caps them at [textMax].
+/// Client-side input limits for applications, mirroring the backend's
+/// `@Size` rules (`ApplicationCreateRequest` / `ApplicationUpdateRequest`,
+/// backend commit 13c5595).
 abstract final class ApplicationLimits {
-  static const textMax = 255;
+  static const companyNameMax = 100;
+  static const positionMax = 100;
+  static const stageNameMax = 100;
+  static const jobPostingUrlMax = 2000;
   static const memoMax = 1000;
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/question.dart';
@@ -54,6 +55,21 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
   Future<void> _open(RepeatedCategory item) async {
     final changed = await widget.onOpenCategory(item);
     if (changed) await _viewModel.load.execute();
+  }
+
+  void _setShowSingleCompany(bool value) {
+    final l10n = AppLocalizations.of(context);
+    final view = View.of(context);
+    final direction = Directionality.of(context);
+    final single = _viewModel.singleCompany.length;
+    _viewModel.setShowSingleCompany(value);
+    SemanticsService.sendAnnouncement(
+      view,
+      value
+          ? l10n.singleCompanyShownAnnouncement(single)
+          : l10n.singleCompanyHiddenAnnouncement,
+      direction,
+    ).ignore();
   }
 
   @override
@@ -123,7 +139,7 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
 
     final showingData = vm.loaded;
     final refiltering = showingData && load.running;
-    final items = vm.items;
+    final visible = vm.visibleItems;
 
     return CustomScrollView(
       controller: _scrollController,
@@ -131,10 +147,21 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
       slivers: [
         SliverToBoxAdapter(
           child: showingData
-              ? _Intro(filter: vm.shownFilter, count: items.length)
+              ? _Intro(
+                  filter: vm.shownFilter,
+                  count: visible.length,
+                  showSingleCompany: vm.showSingleCompany,
+                )
               : const _IntroSkeleton(),
         ),
         SliverToBoxAdapter(child: filters),
+        SliverToBoxAdapter(
+          child: _SingleCompanySwitch(
+            value: vm.showSingleCompany,
+            hiddenCount: showingData ? vm.hiddenCount : 0,
+            onChanged: _setShowSingleCompany,
+          ),
+        ),
         SliverToBoxAdapter(
           child: SizedBox(
             height: AppSpacing.xs,
@@ -166,15 +193,10 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
               ),
             ),
           )
-        else if (items.isEmpty)
+        else if (visible.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(
-              child: _FilteredEmpty(
-                type: vm.shownFilter!,
-                onShowAll: () => _selectFilter(null),
-              ),
-            ),
+            child: Center(child: _emptyState(context)),
           )
         else
           SliverPadding(
@@ -184,30 +206,187 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
               AppSpacing.lg,
               AppSpacing.lg,
             ),
-            sliver: SliverList.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-              itemBuilder: (context, index) {
-                final item = items[index];
-                return RepeatedCategoryCard(
-                  key: ValueKey(item.categoryId),
-                  item: item,
-                  today: vm.today,
-                  onTap: () => _open(item),
-                );
-              },
-            ),
+            sliver: _cardList(vm),
           ),
       ],
+    );
+  }
+
+  /// Empty states with data loaded (handoff 11 frames 4 and 6).
+  Widget _emptyState(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final vm = _viewModel;
+    final type = vm.shownFilter;
+    final single = vm.singleCompany.length;
+    final showSingle = FilledButton.tonal(
+      onPressed: () => _setShowSingleCompany(true),
+      child: Text(l10n.showSingleCompanySwitch),
+    );
+    if (type == null) {
+      // 전체 with only one-company categories (an empty 전체 is the
+      // full-screen "no questions" state).
+      return StateMessage(
+        icon: Icons.forum_outlined,
+        title: l10n.repeatedNoMultiTitle,
+        body: l10n.repeatedNoMultiBody,
+        action: showSingle,
+      );
+    }
+    if (!vm.showSingleCompany && single > 0) {
+      return _FilteredEmpty(
+        title: l10n.repeatedFilteredNoMultiTitle(type.label(l10n)),
+        body: l10n.repeatedFilteredNoMultiBody(type.label(l10n), single),
+        actions: [
+          showSingle,
+          TextButton(
+            onPressed: () => _selectFilter(null),
+            child: Text(l10n.showAll),
+          ),
+        ],
+      );
+    }
+    return _FilteredEmpty(
+      title: l10n.repeatedEmptyFilteredTitle(type.label(l10n)),
+      body: switch (type) {
+        QuestionType.personality => l10n.repeatedEmptyPersonalityBody,
+        QuestionType.job => l10n.repeatedEmptyJobBody,
+        QuestionType.etc => l10n.repeatedEmptyEtcBody,
+      },
+      actions: [
+        OutlinedButton(
+          onPressed: () => _selectFilter(null),
+          child: Text(l10n.showAll),
+        ),
+      ],
+    );
+  }
+
+  /// Cards, split into sections when the switch is on and both groups
+  /// exist (decisions.md #44).
+  Widget _cardList(RepeatedQuestionsViewModel vm) {
+    final multi = vm.multiCompany;
+    final single = vm.singleCompany;
+    final sectioned =
+        vm.showSingleCompany && multi.isNotEmpty && single.isNotEmpty;
+    final entries = <Object>[
+      if (sectioned) _Section.multi,
+      ...multi,
+      if (vm.showSingleCompany) ...[if (sectioned) _Section.single, ...single],
+    ];
+    return SliverList.builder(
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        final top = index == 0 ? 0.0 : AppSpacing.md;
+        return Padding(
+          padding: EdgeInsets.only(top: top),
+          child: switch (entry) {
+            _Section.multi => _SectionHeader(
+              title: AppLocalizations.of(context).sectionMultiCompany,
+              count: multi.length,
+            ),
+            _Section.single => _SectionHeader(
+              title: AppLocalizations.of(context).sectionSingleCompany,
+              count: single.length,
+            ),
+            final RepeatedCategory item => RepeatedCategoryCard(
+              key: ValueKey(item.categoryId),
+              item: item,
+              today: vm.today,
+              onTap: () => _open(item),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        );
+      },
+    );
+  }
+}
+
+enum _Section { multi, single }
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(title, style: theme.textTheme.titleSmall),
+            Text(
+              l10n.sectionCount(count),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "회사 1곳만 나온 것도 보기" (decisions.md #43, #46).
+class _SingleCompanySwitch extends StatelessWidget {
+  const _SingleCompanySwitch({
+    required this.value,
+    required this.hiddenCount,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final int hiddenCount;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final showSubtitle = !value && hiddenCount > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: SwitchListTile(
+        value: value,
+        onChanged: onChanged,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        title: Text(
+          l10n.showSingleCompanySwitch,
+          style: theme.textTheme.bodyLarge,
+        ),
+        subtitle: showSubtitle
+            ? Text(
+                l10n.hiddenSingleCompanyCount(hiddenCount),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            : null,
+      ),
     );
   }
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.filter, required this.count});
+  const _Intro({
+    required this.filter,
+    required this.count,
+    required this.showSingleCompany,
+  });
 
   final QuestionType? filter;
   final int count;
+  final bool showSingleCompany;
 
   @override
   Widget build(BuildContext context) {
@@ -222,9 +401,18 @@ class _Intro extends StatelessWidget {
         AppSpacing.md,
       ),
       child: Text(
-        filter == null
-            ? l10n.repeatedIntroAll(count)
-            : l10n.repeatedIntroType(filter.label(l10n), count),
+        switch ((filter, showSingleCompany)) {
+          (null, false) => l10n.repeatedIntroMulti(count),
+          (null, true) => l10n.repeatedIntroEverything(count),
+          (final type?, false) => l10n.repeatedIntroTypeMulti(
+            type.label(l10n),
+            count,
+          ),
+          (final type?, true) => l10n.repeatedIntroType(
+            type.label(l10n),
+            count,
+          ),
+        },
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -294,14 +482,18 @@ class _FilterChips extends StatelessWidget {
 }
 
 class _FilteredEmpty extends StatelessWidget {
-  const _FilteredEmpty({required this.type, required this.onShowAll});
+  const _FilteredEmpty({
+    required this.title,
+    required this.body,
+    required this.actions,
+  });
 
-  final QuestionType type;
-  final VoidCallback onShowAll;
+  final String title;
+  final String body;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -311,25 +503,26 @@ class _FilteredEmpty extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              l10n.repeatedEmptyFilteredTitle(type.label(l10n)),
+              title,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            switch (type) {
-              QuestionType.personality => l10n.repeatedEmptyPersonalityBody,
-              QuestionType.job => l10n.repeatedEmptyJobBody,
-              QuestionType.etc => l10n.repeatedEmptyEtcBody,
-            },
+            body,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.xl),
-          OutlinedButton(onPressed: onShowAll, child: Text(l10n.showAll)),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: actions,
+          ),
         ],
       ),
     );
@@ -358,8 +551,12 @@ class RepeatedCategoryCard extends StatelessWidget {
     );
     final average = item.averageRating;
     final typeLabel = item.questionType.label(l10n);
+    final singleQuestion = item.questionCount == 1;
+    final semantics = singleQuestion
+        ? l10n.repeatedCardSemanticsSingle
+        : l10n.repeatedCardSemantics;
     return TappableCard(
-      semanticsLabel: l10n.repeatedCardSemantics(
+      semanticsLabel: semantics(
         typeLabel,
         item.categoryName,
         item.companyCount,
@@ -402,7 +599,12 @@ class RepeatedCategoryCard extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(l10n.averageRatingLabel, style: secondary),
+              Text(
+                singleQuestion
+                    ? l10n.singleRatingLabel
+                    : l10n.averageRatingLabel,
+                style: secondary,
+              ),
               RatingBadge.average(average: average),
             ],
           ),

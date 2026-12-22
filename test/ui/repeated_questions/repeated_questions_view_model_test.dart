@@ -86,4 +86,69 @@ void main() {
     expect(viewModel.filter, isNull);
     expect(viewModel.items, hasLength(2));
   });
+
+  group('one-company switch (decisions.md #43-48)', () {
+    setUp(() {
+      repository.repeated = [
+        testRepeatedCategory(),
+        testRepeatedCategory(
+          categoryId: 9,
+          questionType: QuestionType.job,
+          categoryName: '경력·프로젝트 경험',
+          questionCount: 3,
+          companyCount: 1,
+        ),
+        testRepeatedCategory(
+          categoryId: 11,
+          questionType: QuestionType.job,
+          categoryName: '문제 해결 사례',
+          companyCount: 2,
+        ),
+      ];
+    });
+
+    test('always loads minCount=1 and hides one-company items', () async {
+      final viewModel = create();
+
+      await viewModel.load.execute();
+      await viewModel.selectFilter(QuestionType.job);
+
+      expect(repository.minCountCalls, [1, 1]);
+      expect(viewModel.showSingleCompany, isFalse);
+      expect(viewModel.visibleItems.map((c) => c.categoryId), [11]);
+      expect(viewModel.hiddenCount, 1);
+    });
+
+    test('switch shows 2+ companies first, then one-company, without '
+        'refetching', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+      expect(viewModel.visibleItems.map((c) => c.categoryId), [7, 11]);
+
+      viewModel.setShowSingleCompany(true);
+
+      expect(repository.listCalls, hasLength(1));
+      expect(viewModel.visibleItems.map((c) => c.categoryId), [7, 11, 9]);
+      expect(viewModel.hiddenCount, 0);
+      expect(viewModel.multiCompany, hasLength(2));
+      expect(viewModel.singleCompany.single.categoryId, 9);
+    });
+
+    test('switch value survives a filter change', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+      viewModel.setShowSingleCompany(true);
+
+      await viewModel.selectFilter(QuestionType.job);
+
+      expect(viewModel.showSingleCompany, isTrue);
+      expect(viewModel.visibleItems.map((c) => c.categoryId), [11, 9]);
+    });
+
+    test('a new view model starts with the switch off (not persisted)', () {
+      final viewModel = create();
+
+      expect(viewModel.showSingleCompany, isFalse);
+    });
+  });
 }

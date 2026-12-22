@@ -66,4 +66,24 @@ void main() {
     expect(ApplicationSource.fromApiValue('LINKEDIN'), ApplicationSource.etc);
     expect(ApplicationResult.tryFromApiValue('ON_HOLD'), isNull);
   });
+
+  group('job posting link (decisions.md #55)', () {
+    test('normalize trims and prepends https:// without a scheme', () {
+      expect(
+        normalizeJobPostingUrl('  www.wanted.co.kr/wd/1 '),
+        'https://www.wanted.co.kr/wd/1',
+      );
+      expect(
+        normalizeJobPostingUrl('http://example.com'),
+        'http://example.com',
+      );
+      expect(normalizeJobPostingUrl('   '), isNull);
+      expect(normalizeJobPostingUrl(null), isNull);
+    });
+
+    test('whitespace inside is detected; outer spaces are not', () {
+      expect(jobPostingUrlHasWhitespace('example.com/a b'), isTrue);
+      expect(jobPostingUrlHasWhitespace(' example.com/ab '), isFalse);
+    });
+  });
 }

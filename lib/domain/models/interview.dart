@@ -15,11 +15,12 @@ enum InterviewFormat {
 }
 
 /// Client-side input limits for interviews (backend `@Positive round`,
-/// `@Size(max = 2000) review`). [roundMaxDigits] is an app choice: the
-/// server accepts any positive `Integer`.
+/// `@Size(max = 2000) review`). [roundMax] / [roundMaxDigits] are an app
+/// cap (handoff 08 API gap 2): the server accepts any positive `Integer`.
 abstract final class InterviewLimits {
   static const roundMin = 1;
-  static const roundMaxDigits = 3;
+  static const roundMax = 99;
+  static const roundMaxDigits = 2;
   static const reviewMax = 2000;
 }
 

@@ -76,7 +76,7 @@ class InterviewDetailScreen extends StatelessWidget {
     switch (outcome) {
       case FormSaved(:final value):
         viewModel.applyEditedInterview(value);
-        _showSnackBar(context, l10n.interviewUpdated);
+        _showSnackBar(context, l10n.savedSnack);
       case FormTargetMissing():
         await viewModel.loadAll();
       case FormDeleted() || null:

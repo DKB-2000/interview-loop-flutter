@@ -57,11 +57,11 @@ void main() {
               viewModel: viewModel,
               onEditApplication: (application) =>
                   routes().editApplication(context, application),
-              onCreateInterview: ({required suggestedRound}) =>
+              onCreateInterview: ({required existingInterviews}) =>
                   routes().createInterview(
                     context,
                     applicationId: id,
-                    suggestedRound: suggestedRound,
+                    existingInterviews: existingInterviews,
                     companyName: viewModel.application?.companyName,
                     position: viewModel.application?.position,
                   ),
@@ -276,14 +276,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, '지원 내역 수정'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, '포지션'), '플랫폼 엔지니어');
+    await tester.enterText(find.widgetWithText(TextField, '포지션 *'), '플랫폼 엔지니어');
     await tester.pump();
     await tester.tap(find.widgetWithText(TextButton, '저장'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ApplicationDetailScreen), findsOneWidget);
     expect(find.text('플랫폼 엔지니어'), findsOneWidget);
-    expect(find.text('지원 내역을 수정했어요'), findsOneWidget);
+    expect(find.text('저장했어요'), findsOneWidget);
     expect(viewModel.outcome, ApplicationDetailOutcome.changed);
   });
 
@@ -295,7 +295,7 @@ void main() {
     await tester.pumpAndSettle();
     // Deleted elsewhere while the form is open.
     await applications.deleteApplication(1);
-    await tester.enterText(find.widgetWithText(TextField, '포지션'), 'x');
+    await tester.enterText(find.widgetWithText(TextField, '포지션 *'), 'x');
     await tester.pump();
     await tester.tap(find.widgetWithText(TextButton, '저장'));
     await tester.pumpAndSettle();
@@ -311,6 +311,8 @@ void main() {
 
     expect(find.widgetWithText(AppBar, '면접 추가'), findsOneWidget);
     expect(find.widgetWithText(TextField, '3'), findsOneWidget);
+    // 05's loaded list feeds the suggestion helper (decisions.md #57).
+    expect(find.textContaining('다음 차수로 채웠어요'), findsOneWidget);
 
     await tester.tap(find.byTooltip('닫기'));
     await tester.pumpAndSettle();
@@ -361,7 +363,7 @@ void main() {
 
     expect(find.byType(InterviewDetailScreen), findsOneWidget);
     expect(find.text('3차 면접'), findsOneWidget);
-    expect(find.text('면접 기록을 추가했어요'), findsOneWidget);
+    expect(find.text('면접을 추가했어요'), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

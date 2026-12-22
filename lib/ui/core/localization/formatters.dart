@@ -23,6 +23,13 @@ String formatClockTime(int hour, int minute) =>
 String formatDateTimeForSemantics(DateTime dateTime, String locale) =>
     DateFormat('y년 M월 d일 EEEE HH시 mm분', locale).format(dateTime);
 
+/// "2026년 12월 21일 월요일" (screen reader form of a date with weekday).
+String formatDateWithWeekdayForSemantics(DateTime date, String locale) =>
+    DateFormat('y년 M월 d일 EEEE', locale).format(date);
+
+/// "14시 30분" (screen reader form of a time of day).
+String formatClockTimeForSemantics(int hour, int minute) => '$hour시 $minute분';
+
 /// "2026년 12월 20일" (screen reader form of a date).
 String formatDateForSemantics(DateTime date, String locale) =>
     DateFormat('y년 M월 d일', locale).format(date);

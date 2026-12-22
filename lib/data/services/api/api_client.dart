@@ -287,6 +287,31 @@ class ApiClient {
     );
   }
 
+  /// `PUT /categories/{id}`. 409 for a built-in category or a duplicate
+  /// name within the type; 404 when it was deleted.
+  Future<Result<CategoryApiModel>> putCategory(
+    int id,
+    CategoryUpdateRequestApiModel request,
+  ) {
+    return _send(
+      () => _httpClient.put(
+        _uri('/categories/$id'),
+        headers: _jsonHeaders,
+        body: jsonEncode(request.toJson()),
+      ),
+      (json) => CategoryApiModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// `DELETE /categories/{id}`. 409 for a built-in category or one used by
+  /// a question; 404 when it was already deleted.
+  Future<Result<void>> deleteCategory(int id) {
+    return _send<void>(
+      () => _httpClient.delete(_uri('/categories/$id'), headers: _jsonHeaders),
+      null,
+    );
+  }
+
   /// `GET /repeated-questions?minCount=&type=`. A null [type] is omitted
   /// (전체).
   Future<Result<List<RepeatedCategoryApiModel>>> getRepeatedCategories({

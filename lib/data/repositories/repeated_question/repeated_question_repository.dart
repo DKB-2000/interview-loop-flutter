@@ -4,11 +4,13 @@ import '../../../utils/result.dart';
 
 /// Source of truth for repeated questions (반복 질문), grouped by category.
 abstract class RepeatedQuestionRepository {
-  /// The server default and the value screen 11 uses.
+  /// The server default.
   static const defaultMinCount = 2;
 
-  /// Categories asked at least [minCount] times, most asked first (ties:
-  /// lower average first). `null` [type] = every type.
+  /// Categories asked at [minCount] or more distinct companies (backend
+  /// commit e5a4544; earlier it counted questions), most asked first (ties:
+  /// lower average first). `null` [type] = every type. Screen 11 sends
+  /// `minCount=1` and splits by `companyCount` itself.
   Future<Result<List<RepeatedCategory>>> getRepeatedCategories({
     QuestionType? type,
     int minCount = defaultMinCount,

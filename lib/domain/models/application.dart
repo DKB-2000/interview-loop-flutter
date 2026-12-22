@@ -117,6 +117,19 @@ class Application {
   }
 }
 
+/// The link as it is sent: trimmed, with `https://` prepended when it has
+/// no `://` (decisions.md #55). `null` when blank.
+String? normalizeJobPostingUrl(String? raw) {
+  final text = raw?.trim();
+  if (text == null || text.isEmpty) return null;
+  return text.contains('://') ? text : 'https://$text';
+}
+
+/// Whether a job posting link contains whitespace (rejected by the form,
+/// decisions.md #55).
+bool jobPostingUrlHasWhitespace(String raw) =>
+    raw.trim().contains(RegExp(r'\s'));
+
 /// Parses a job posting link as an absolute http(s) URI. A link without a
 /// scheme gets `https://`. Returns `null` when [raw] is blank or unusable
 /// (contains spaces, or the host has no dot).

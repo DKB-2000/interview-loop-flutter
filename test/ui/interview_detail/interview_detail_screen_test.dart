@@ -230,14 +230,14 @@ void main() {
 
     await tester.tap(find.byTooltip('면접 수정'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, '면접 기록 수정'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, '면접 수정'), findsOneWidget);
     await tester.tap(find.text('전화'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, '저장'));
     await tester.pumpAndSettle();
 
     expect(find.text('전화 · 2026.12.13 (일) 14:30'), findsOneWidget);
-    expect(find.text('면접 기록을 수정했어요'), findsOneWidget);
+    expect(find.text('저장했어요'), findsOneWidget);
   });
 
   testWidgets('question card opens 09 with the pager', (tester) async {

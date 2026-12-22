@@ -56,8 +56,9 @@ class RatingBadge extends StatelessWidget {
   }
 }
 
-/// "{n}개 회사" with the repeat icon on tertiaryContainer (tertiary is
-/// reserved for "repeated" information).
+/// "{n}개 회사": the repeat icon on tertiaryContainer for 2+ companies
+/// (tertiary is reserved for "repeated" information), a neutral
+/// `business_outlined` badge for one company.
 class RepeatBadge extends StatelessWidget {
   const RepeatBadge({super.key, required this.companyCount});
 
@@ -66,16 +67,25 @@ class RepeatBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Tertiary means "repeated across companies"; a single company gets a
+    // neutral badge (decisions.md #44). The text carries the difference too.
+    final repeated = companyCount >= 2;
+    final background = repeated
+        ? scheme.tertiaryContainer
+        : scheme.surfaceContainerHighest;
+    final foreground = repeated
+        ? scheme.onTertiaryContainer
+        : scheme.onSurfaceVariant;
     return _Badge(
-      color: scheme.tertiaryContainer,
+      color: background,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
             child: Icon(
-              Icons.repeat,
+              repeated ? Icons.repeat : Icons.business_outlined,
               size: AppIconSize.inBadge,
-              color: scheme.onTertiaryContainer,
+              color: foreground,
             ),
           ),
           const SizedBox(width: AppSpacing.xxs),
@@ -83,7 +93,7 @@ class RepeatBadge extends StatelessWidget {
             child: Text(
               AppLocalizations.of(context).companyCount(companyCount),
               style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: scheme.onTertiaryContainer),
+                  ?.copyWith(color: foreground),
             ),
           ),
         ],

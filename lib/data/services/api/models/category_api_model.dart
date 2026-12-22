@@ -31,3 +31,13 @@ class CategoryCreateRequestApiModel {
 
   Map<String, dynamic> toJson() => _$CategoryCreateRequestApiModelToJson(this);
 }
+
+/// Body of `PUT /categories/{id}`.
+@JsonSerializable(createFactory: false)
+class CategoryUpdateRequestApiModel {
+  const CategoryUpdateRequestApiModel({required this.name});
+
+  final String name;
+
+  Map<String, dynamic> toJson() => _$CategoryUpdateRequestApiModelToJson(this);
+}

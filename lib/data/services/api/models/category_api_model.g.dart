@@ -17,3 +17,7 @@ CategoryApiModel _$CategoryApiModelFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$CategoryCreateRequestApiModelToJson(
   CategoryCreateRequestApiModel instance,
 ) => <String, dynamic>{'type': instance.type, 'name': instance.name};
+
+Map<String, dynamic> _$CategoryUpdateRequestApiModelToJson(
+  CategoryUpdateRequestApiModel instance,
+) => <String, dynamic>{'name': instance.name};

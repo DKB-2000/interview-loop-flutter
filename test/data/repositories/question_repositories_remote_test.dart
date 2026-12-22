@@ -184,6 +184,68 @@ void main() {
       });
       expect((result as Error).error, isA<ConflictException>());
     });
+
+    test('rename PUTs the trimmed name and maps the response', () async {
+      final repository = CategoryRepositoryRemote(
+        apiClient: clientWith(
+          (_) async => _json({
+            'id': 18,
+            'type': 'JOB',
+            'name': '분산 시스템',
+            'builtIn': false,
+          }),
+        ),
+      );
+
+      final result = await repository.renameCategory(18, ' 분산 시스템 ');
+
+      final request = requests.single;
+      expect(request.method, 'PUT');
+      expect(request.url.path, '/categories/18');
+      expect(jsonDecode(request.body), {'name': '분산 시스템'});
+      final category = (result as Ok).value;
+      expect(category.name, '분산 시스템');
+      expect(category.type, QuestionType.job);
+    });
+
+    test('rename 400 keeps the name error; 404 is NotFoundException', () async {
+      var status = 400;
+      final repository = CategoryRepositoryRemote(
+        apiClient: clientWith(
+          (_) async => status == 400
+              ? _problem(400, errors: {'name': '카테고리 이름을 입력하세요.'})
+              : _problem(status),
+        ),
+      );
+
+      final invalid = await repository.renameCategory(18, ' ');
+      expect(((invalid as Error).error as ValidationException).fieldErrors, {
+        'name': '카테고리 이름을 입력하세요.',
+      });
+
+      status = 404;
+      final gone = await repository.renameCategory(18, '새 이름');
+      expect((gone as Error).error, isA<NotFoundException>());
+    });
+
+    test('delete sends DELETE; 409 (in use) is ConflictException', () async {
+      var status = 200;
+      final repository = CategoryRepositoryRemote(
+        apiClient: clientWith(
+          (_) async =>
+              status == 200 ? http.Response('', 200) : _problem(status),
+        ),
+      );
+
+      final deleted = await repository.deleteCategory(18);
+      expect(requests.single.method, 'DELETE');
+      expect(requests.single.url.path, '/categories/18');
+      expect(deleted, isA<Ok<void>>());
+
+      status = 409;
+      final inUse = await repository.deleteCategory(18);
+      expect((inUse as Error).error, isA<ConflictException>());
+    });
   });
 
   group('RepeatedQuestionRepositoryRemote', () {

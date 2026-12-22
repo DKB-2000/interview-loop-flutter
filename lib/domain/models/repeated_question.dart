@@ -1,6 +1,7 @@
 import 'question.dart';
 
-/// One category asked at least `minCount` times (`GET /repeated-questions`).
+/// One category asked at `minCount` or more companies
+/// (`GET /repeated-questions`).
 class RepeatedCategory {
   const RepeatedCategory({
     required this.categoryId,

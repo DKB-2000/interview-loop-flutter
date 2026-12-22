@@ -5,16 +5,18 @@ import '../../../domain/models/application_query.dart';
 import '../../../utils/result.dart';
 import '../../core/forms/form_view_model.dart';
 
-/// Fields of form 06, in display order. Names equal the request body fields.
+/// Fields of form 06, in display order (handoff 06 Layout 2.1–2.9). Names
+/// equal the request body fields, so ProblemDetail `errors.<field>` lands
+/// on the right field.
 enum ApplicationField implements FormFieldKey {
   companyName,
   position,
   source,
-  jobPostingUrl,
-  appliedAt,
-  deadline,
   stageType,
   stageName,
+  appliedAt,
+  deadline,
+  jobPostingUrl,
   memo;
 
   @override
@@ -24,8 +26,8 @@ enum ApplicationField implements FormFieldKey {
 /// View model for screen 06 (지원 내역 추가 / 수정).
 ///
 /// Create mode (`initial == null`) sends `POST /applications` with the stage
-/// fields; edit mode sends `PUT /applications/{id}` without them (stage and
-/// result are changed on screen 05).
+/// fields; edit mode sends `PUT /applications/{id}` without them and shows
+/// the stage read-only (decisions.md #53). Stage and result change on 05.
 class ApplicationFormViewModel
     extends FormViewModel<ApplicationField, Application> {
   ApplicationFormViewModel({required this._applicationRepository, this.initial})
@@ -39,7 +41,8 @@ class ApplicationFormViewModel
       _stageName = initial?.stageName ?? '',
       _memo = initial?.memo ?? '';
 
-  /// Stage preselected for a new application.
+  /// Stage preselected for a new application: most new records are
+  /// applications just sent (decisions.md #50, open question 06-1).
   static const defaultStage = StageType.applied;
 
   final ApplicationRepository _applicationRepository;
@@ -70,7 +73,7 @@ class ApplicationFormViewModel
   @override
   bool get isEdit => initial != null;
 
-  /// Whether the stage fields are shown (create only).
+  /// Whether the editable stage fields are shown (create only).
   bool get showsStage => !isEdit;
 
   set companyName(String value) =>
@@ -106,48 +109,56 @@ class ApplicationFormViewModel
   ];
 
   @override
-  FieldIssue? validate(ApplicationField field) {
-    const textMax = ApplicationLimits.textMax;
-    return switch (field) {
-      ApplicationField.companyName => validateText(
-        _companyName,
-        required: true,
-        max: textMax,
-      ),
-      ApplicationField.position => validateText(
-        _position,
-        required: true,
-        max: textMax,
-      ),
-      ApplicationField.source => _source == null ? const RequiredIssue() : null,
-      ApplicationField.jobPostingUrl =>
-        validateText(_jobPostingUrl, required: false, max: textMax) ??
-            (_jobPostingUrl.trim().isNotEmpty &&
-                    parseJobPostingUri(_jobPostingUrl) == null
-                ? const InvalidFormatIssue()
-                : null),
-      ApplicationField.appliedAt || ApplicationField.deadline => null,
-      ApplicationField.stageType => null,
-      ApplicationField.stageName => validateText(
-        _stageName,
-        required: false,
-        max: textMax,
-      ),
-      ApplicationField.memo => validateText(
-        _memo,
-        required: false,
-        max: ApplicationLimits.memoMax,
-      ),
-    };
+  FieldIssue? validate(ApplicationField field) => switch (field) {
+    ApplicationField.companyName => validateText(
+      _companyName,
+      required: true,
+      max: ApplicationLimits.companyNameMax,
+    ),
+    ApplicationField.position => validateText(
+      _position,
+      required: true,
+      max: ApplicationLimits.positionMax,
+    ),
+    ApplicationField.source => _source == null ? const RequiredIssue() : null,
+    ApplicationField.stageType => null, // Always has a value.
+    ApplicationField.stageName => validateText(
+      _stageName,
+      required: false,
+      max: ApplicationLimits.stageNameMax,
+    ),
+    ApplicationField.appliedAt || ApplicationField.deadline => null,
+    ApplicationField.jobPostingUrl => _validateUrl(),
+    ApplicationField.memo => validateText(
+      _memo,
+      required: false,
+      max: ApplicationLimits.memoMax,
+    ),
+  };
+
+  /// Whitespace inside is rejected; the limit applies after `https://` is
+  /// prepended, because that is what the server stores (decisions.md #55).
+  FieldIssue? _validateUrl() {
+    if (jobPostingUrlHasWhitespace(_jobPostingUrl)) {
+      return const InvalidFormatIssue();
+    }
+    final normalized = normalizeJobPostingUrl(_jobPostingUrl);
+    if (normalized != null &&
+        normalized.length > ApplicationLimits.jobPostingUrlMax) {
+      return const TooLongIssue(ApplicationLimits.jobPostingUrlMax);
+    }
+    return null;
   }
 
+  /// Dirty = differs from the initial values; create's default stage counts
+  /// as initial (decisions.md #61). Text is compared trimmed.
   @override
   bool get isDirty {
     final initial = this.initial;
-    return _companyName.trim() != (initial?.companyName ?? '') ||
-        _position.trim() != (initial?.position ?? '') ||
+    return _companyName.trim() != (initial?.companyName.trim() ?? '') ||
+        _position.trim() != (initial?.position.trim() ?? '') ||
         _source != initial?.source ||
-        _jobPostingUrl.trim() != (initial?.jobPostingUrl ?? '') ||
+        _jobPostingUrl.trim() != (initial?.jobPostingUrl?.trim() ?? '') ||
         _appliedAt != initial?.appliedAt ||
         _deadline != initial?.deadline ||
         _memo.trim() != (initial?.memo?.trim() ?? '') ||
@@ -162,7 +173,7 @@ class ApplicationFormViewModel
       position: _position,
       // Validated: not null here.
       source: _source!,
-      jobPostingUrl: _jobPostingUrl,
+      jobPostingUrl: normalizeJobPostingUrl(_jobPostingUrl),
       appliedAt: _appliedAt,
       deadline: _deadline,
       memo: _memo,

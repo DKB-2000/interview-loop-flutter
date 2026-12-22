@@ -440,12 +440,22 @@ class FakeCategoryRepository implements CategoryRepository {
   final List<Category> _categories;
   Exception? listError;
   Exception? createError;
+  Exception? renameError;
+  Exception? deleteError;
+
+  /// Ids of categories that questions use (DELETE answers 409).
+  Set<int> inUse = {};
+
+  /// When set, rename / delete wait for this before answering.
+  Completer<void>? saveGate;
 
   /// When set, [getCategories] waits for this.
   Completer<void>? gate;
 
   int listCalls = 0;
   final createCalls = <({QuestionType type, String name})>[];
+  final renameCalls = <({int id, String name})>[];
+  final deleteCalls = <int>[];
 
   List<Category> get categories => List.unmodifiable(_categories);
 
@@ -479,6 +489,47 @@ class FakeCategoryRepository implements CategoryRepository {
     _categories.add(created);
     return Result.ok(created);
   }
+
+  /// Server rules: built-in → 409, duplicate in type → 409, missing → 404.
+  @override
+  Future<Result<Category>> renameCategory(int id, String name) async {
+    renameCalls.add((id: id, name: name));
+    if (saveGate case final gate?) await gate.future;
+    if (renameError case final error?) return Result.error(error);
+    final index = _categories.indexWhere((c) => c.id == id);
+    if (index < 0) return const Result.error(NotFoundException());
+    final current = _categories[index];
+    final trimmed = name.trim();
+    if (current.builtIn ||
+        _categories.any(
+          (c) => c.id != id && c.type == current.type && c.name == trimmed,
+        )) {
+      return const Result.error(ConflictException());
+    }
+    final renamed = Category(
+      id: id,
+      type: current.type,
+      name: trimmed,
+      builtIn: false,
+    );
+    _categories[index] = renamed;
+    return Result.ok(renamed);
+  }
+
+  /// Server rules: built-in or in use → 409, missing → 404.
+  @override
+  Future<Result<void>> deleteCategory(int id) async {
+    deleteCalls.add(id);
+    if (saveGate case final gate?) await gate.future;
+    if (deleteError case final error?) return Result.error(error);
+    final index = _categories.indexWhere((c) => c.id == id);
+    if (index < 0) return const Result.error(NotFoundException());
+    if (_categories[index].builtIn || inUse.contains(id)) {
+      return const Result.error(ConflictException());
+    }
+    _categories.removeAt(index);
+    return const Result.ok(null);
+  }
 }
 
 /// [RepeatedQuestionRepository] answering from fixed data.
@@ -497,18 +548,30 @@ class FakeRepeatedQuestionRepository implements RepeatedQuestionRepository {
   Completer<void>? gate;
 
   final listCalls = <QuestionType?>[];
+
+  /// `minCount` of every list request, in order.
+  final minCountCalls = <int>[];
   final detailCalls = <int>[];
 
+  /// Answers like the server since commit e5a4544: `minCount` counts
+  /// distinct companies.
   @override
   Future<Result<List<RepeatedCategory>>> getRepeatedCategories({
     QuestionType? type,
     int minCount = RepeatedQuestionRepository.defaultMinCount,
   }) async {
     listCalls.add(type);
+    minCountCalls.add(minCount);
     if (gate case final gate?) await gate.future;
     if (listError case final error?) return Result.error(error);
     return Result.ok(
-      repeated.where((r) => type == null || r.questionType == type).toList(),
+      repeated
+          .where(
+            (r) =>
+                (type == null || r.questionType == type) &&
+                r.companyCount >= minCount,
+          )
+          .toList(),
     );
   }
 

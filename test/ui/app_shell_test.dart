@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:interview_loop/ui/app.dart';
 import 'package:interview_loop/ui/application_detail/widgets/application_detail_screen.dart';
 import 'package:interview_loop/ui/application_list/widgets/application_card.dart';
-import 'package:interview_loop/ui/core/forms/form_widgets.dart';
 import 'package:interview_loop/ui/repeated_questions/widgets/repeated_questions_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,14 +109,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, '지원 내역 추가'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, '회사명'), '이음헬스케어');
+    await tester.enterText(find.widgetWithText(TextField, '회사명 *'), '이음헬스케어');
     await tester.enterText(
-      find.widgetWithText(TextField, '포지션'),
+      find.widgetWithText(TextField, '포지션 *'),
       'Android 개발자',
     );
-    await tester.tap(find.widgetWithText(PickerField, '지원 경로'));
+    final chip = find.widgetWithText(ChoiceChip, '헤드헌터');
+    await tester.ensureVisible(chip);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('헤드헌터'));
+    await tester.tap(chip);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, '저장'));
     await tester.pumpAndSettle();

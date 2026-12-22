@@ -68,30 +68,63 @@ void main() {
       expect(viewModel.firstFieldWithIssue, ApplicationField.position);
     });
 
-    test('length and link checks', () async {
+    test('length limits mirror the server (100 / 2000 / 1000)', () async {
       fillRequired(viewModel);
       viewModel
+        ..companyName = 'a' * 101
+        ..position = 'p' * 100
         ..memo = 'a' * 1001
-        ..stageName = 'b' * 256
-        ..jobPostingUrl = 'not a link';
+        ..stageName = 'b' * 101;
 
       await viewModel.save.execute();
 
+      expect(
+        viewModel.issueFor(ApplicationField.companyName),
+        isA<TooLongIssue>().having((i) => i.max, 'max', 100),
+      );
+      expect(viewModel.issueFor(ApplicationField.position), isNull);
       expect(
         viewModel.issueFor(ApplicationField.memo),
         isA<TooLongIssue>().having((i) => i.max, 'max', 1000),
       );
       expect(
         viewModel.issueFor(ApplicationField.stageName),
-        isA<TooLongIssue>().having((i) => i.max, 'max', 255),
+        isA<TooLongIssue>().having((i) => i.max, 'max', 100),
       );
-      expect(
-        viewModel.issueFor(ApplicationField.jobPostingUrl),
-        isA<InvalidFormatIssue>(),
-      );
+      expect(viewModel.issueCount, 3);
+    });
 
-      viewModel.jobPostingUrl = 'www.wanted.co.kr/wd/1';
-      expect(viewModel.issueFor(ApplicationField.jobPostingUrl), isNull);
+    test(
+      'link: whitespace rejected, limit counts the added https://',
+      () async {
+        fillRequired(viewModel);
+        viewModel.jobPostingUrl = 'not a link';
+        await viewModel.save.execute();
+        expect(
+          viewModel.issueFor(ApplicationField.jobPostingUrl),
+          isA<InvalidFormatIssue>(),
+        );
+
+        viewModel.jobPostingUrl = 'a' * 1993; // 8 + 1993 = 2001
+        expect(
+          viewModel.issueFor(ApplicationField.jobPostingUrl),
+          isA<TooLongIssue>().having((i) => i.max, 'max', 2000),
+        );
+        viewModel.jobPostingUrl = 'a' * 1992;
+        expect(viewModel.issueFor(ApplicationField.jobPostingUrl), isNull);
+      },
+    );
+
+    test('link without a scheme is sent with https://', () async {
+      fillRequired(viewModel);
+      viewModel.jobPostingUrl = '  www.wanted.co.kr/wd/1 ';
+
+      await viewModel.save.execute();
+
+      expect(
+        repository.createCalls.single.input.jobPostingUrl,
+        'https://www.wanted.co.kr/wd/1',
+      );
     });
 
     test('valid save creates with stage and marks saved', () async {
@@ -166,6 +199,7 @@ void main() {
       expect(viewModel.companyName, '새벽소프트');
       expect(viewModel.memo, '추천');
       expect(viewModel.showsStage, isFalse);
+      expect(viewModel.fields, isNot(contains(ApplicationField.stageType)));
       expect(viewModel.isDirty, isFalse);
       expect(viewModel.canSave, isFalse);
 

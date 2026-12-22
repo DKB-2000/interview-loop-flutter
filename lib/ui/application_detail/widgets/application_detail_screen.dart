@@ -28,9 +28,10 @@ typedef EditApplication = Future<FormOutcome<Application>?> Function(
 );
 
 /// Opens form 08 in create mode (then 07 for the new interview). `null`
-/// when cancelled.
+/// when cancelled. [existingInterviews] is `null` when the list is not
+/// loaded (08 then leaves the round empty instead of guessing).
 typedef CreateInterview = Future<InterviewDetailOutcome?> Function({
-  required int suggestedRound,
+  required List<Interview>? existingInterviews,
 });
 
 /// Opens screen 07 for [interview].
@@ -72,7 +73,7 @@ class ApplicationDetailScreen extends StatelessWidget {
     switch (outcome) {
       case FormSaved(:final value):
         viewModel.applyEditedApplication(value);
-        _showSnackBar(context, AppLocalizations.of(context).applicationUpdated);
+        _showSnackBar(context, AppLocalizations.of(context).savedSnack);
       case FormTargetMissing():
         // Deleted elsewhere: reloading shows the 404 state.
         await viewModel.loadAll();
@@ -83,7 +84,9 @@ class ApplicationDetailScreen extends StatelessWidget {
 
   Future<void> _createInterview(BuildContext context) async {
     final outcome = await onCreateInterview(
-      suggestedRound: viewModel.nextInterviewRound,
+      existingInterviews: viewModel.interviewsLoaded
+          ? viewModel.interviews.toList()
+          : null,
     );
     if (!context.mounted || outcome == null) return;
     await _afterInterview(context, outcome);

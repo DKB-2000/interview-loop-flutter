@@ -12,41 +12,113 @@ void main() {
   late FakeInterviewRepository repository;
   late InterviewFormViewModel viewModel;
 
-  InterviewFormViewModel create({Interview? initial, int round = 3}) =>
-      InterviewFormViewModel(
-        interviewRepository: repository,
-        applicationId: 1,
-        initial: initial,
-        suggestedRound: round,
-      );
+  final today = DateTime(2026, 12, 21, 9, 40);
+
+  /// 새벽소프트's interviews (decisions.md #62): 1차 12.09, 2차 12.14.
+  List<Interview> existing() => [
+    testInterview(id: 4, round: 1, interviewedAt: DateTime(2026, 12, 9, 14)),
+    testInterview(
+      id: 5,
+      round: 2,
+      format: InterviewFormat.onsite,
+      interviewedAt: DateTime(2026, 12, 14, 10, 30),
+    ),
+  ];
+
+  InterviewFormViewModel create({
+    Interview? initial,
+    List<Interview>? existingInterviews,
+  }) => InterviewFormViewModel(
+    interviewRepository: repository,
+    applicationId: 1,
+    initial: initial,
+    existingInterviews: existingInterviews,
+    clock: () => today,
+  );
 
   setUp(() {
-    repository = FakeInterviewRepository(
-      interviews: [
-        testInterview(
-          id: 5,
-          round: 2,
-          format: InterviewFormat.onsite,
-          interviewedAt: DateTime(2026, 12, 13, 14, 30),
-        ),
-      ],
-    );
-    viewModel = create();
+    repository = FakeInterviewRepository(interviews: existing());
+    viewModel = create(existingInterviews: existing());
   });
 
   tearDown(() => viewModel.dispose());
 
   group('create', () {
-    test('prefills the suggested round only', () {
+    test('defaults: max round + 1, today, no format, no time', () {
       expect(viewModel.roundText, '3');
+      expect(viewModel.suggestedFrom?.id, 5);
       expect(viewModel.format, isNull);
-      expect(viewModel.date, isNull);
+      expect(viewModel.date, DateTime(2026, 12, 21));
       expect(viewModel.time, isNull);
+      expect(viewModel.sameRoundMatch, isNull);
+      // Defaults are initial values (decisions.md #61).
       expect(viewModel.isDirty, isFalse);
       expect(viewModel.canSave, isTrue);
     });
 
+    test('suggestion uses max, not count (a skipped round)', () {
+      viewModel.dispose();
+      viewModel = create(
+        existingInterviews: [
+          testInterview(id: 7, round: 3, interviewedAt: DateTime(2026, 12, 1)),
+        ],
+      );
+
+      expect(viewModel.roundText, '4');
+    });
+
+    test('no interviews → 1 without helper; list unavailable → empty', () {
+      viewModel.dispose();
+      viewModel = create(existingInterviews: const []);
+      expect(viewModel.roundText, '1');
+      expect(viewModel.suggestedFrom, isNull);
+
+      viewModel.dispose();
+      viewModel = create();
+      expect(viewModel.roundText, '');
+      expect(viewModel.suggestedFrom, isNull);
+      expect(viewModel.isDirty, isFalse);
+    });
+
+    test('stepper clamps to 1–99; empty + "+" → 1', () {
+      viewModel.roundText = '';
+      expect(viewModel.canDecrementRound, isFalse);
+      viewModel.incrementRound();
+      expect(viewModel.roundText, '1');
+      expect(viewModel.canDecrementRound, isFalse);
+
+      viewModel.roundText = '99';
+      expect(viewModel.canIncrementRound, isFalse);
+      viewModel.decrementRound();
+      expect(viewModel.roundText, '98');
+    });
+
+    test(
+      'same round → notice with the most recent match, never an error',
+      () async {
+        viewModel.decrementRound();
+
+        expect(viewModel.roundText, '2');
+        expect(viewModel.sameRoundMatch?.id, 5);
+        viewModel
+          ..format = InterviewFormat.video
+          ..time = (hour: 14, minute: 0);
+        await viewModel.save.execute();
+        expect(viewModel.save.completed, isTrue);
+        expect(repository.saveCalls.single.input.round, 2);
+      },
+    );
+
+    test('date and time count as one item in the SnackBar count', () async {
+      viewModel.date = null;
+      await viewModel.save.execute();
+
+      // format + 일시 (date and time together).
+      expect(viewModel.issueCount, 2);
+    });
+
     test('missing values show required issues in field order', () async {
+      viewModel.date = null;
       await viewModel.save.execute();
 
       expect(viewModel.submitError, FormSubmitError.invalidInput);
@@ -123,14 +195,15 @@ void main() {
   group('edit', () {
     setUp(() {
       viewModel.dispose();
-      viewModel = create(initial: repository.interviews.single);
+      viewModel = create(initial: repository.interviews.last);
     });
 
     test('prefills from the interview and needs a change', () {
       expect(viewModel.roundText, '2');
+      expect(viewModel.suggestedFrom, isNull);
       expect(viewModel.format, InterviewFormat.onsite);
-      expect(viewModel.date, DateTime(2026, 12, 13));
-      expect(viewModel.time, (hour: 14, minute: 30));
+      expect(viewModel.date, DateTime(2026, 12, 14));
+      expect(viewModel.time, (hour: 10, minute: 30));
       expect(viewModel.isDirty, isFalse);
       expect(viewModel.canSave, isFalse);
 
@@ -146,7 +219,28 @@ void main() {
 
       expect(viewModel.save.completed, isTrue);
       expect(repository.saveCalls.single.interviewId, 5);
-      expect(repository.interviews.single.round, 3);
+      expect(repository.interviews.last.round, 3);
+    });
+
+    test(
+      'loads the list in the background; the own record never matches',
+      () async {
+        await viewModel.loadExistingInterviews.execute();
+        expect(viewModel.sameRoundMatch, isNull);
+
+        viewModel.roundText = '1';
+        expect(viewModel.sameRoundMatch?.id, 4);
+      },
+    );
+
+    test('a failed list load is silent', () async {
+      repository.error = const NetworkException();
+
+      await viewModel.loadExistingInterviews.execute();
+
+      viewModel.roundText = '1';
+      expect(viewModel.sameRoundMatch, isNull);
+      expect(viewModel.submitError, isNull);
     });
   });
 }

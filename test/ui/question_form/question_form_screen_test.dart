@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:interview_loop/domain/models/app_exception.dart';
+import 'package:interview_loop/domain/models/category.dart';
 import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/ui/core/forms/form_outcome.dart';
 import 'package:interview_loop/ui/question_form/view_models/question_form_view_model.dart';
+import 'package:interview_loop/ui/question_form/widgets/manage_categories_sheet.dart';
 import 'package:interview_loop/ui/question_form/widgets/question_form_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +19,7 @@ void main() {
   late FakeQuestionRepository questions;
   late QuestionFormViewModel viewModel;
   late Future<FormOutcome<Question>?> popped;
+  late List<Category> openedCategories;
 
   Future<void> pumpForm(
     WidgetTester tester, {
@@ -37,6 +40,7 @@ void main() {
     );
     addTearDown(viewModel.dispose);
     viewModel.loadCategories.execute().ignore();
+    openedCategories = [];
     await tester.pumpWidget(
       testApp(const Scaffold(body: Text('home')), themeMode: themeMode),
     );
@@ -49,6 +53,8 @@ void main() {
               viewModel: viewModel,
               interviewContext: testInterviewContext(),
               focusAnswer: focusAnswer,
+              onOpenCategoryQuestions: (category) async =>
+                  openedCategories.add(category),
             ),
           ),
         );
@@ -330,4 +336,182 @@ void main() {
       });
     }
   }
+
+  group('manage sheet', () {
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(find.text('직무 질문'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(TextButton, '관리'));
+    }
+
+    Finder row(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+
+    testWidgets('관리 only when the type has user categories', (tester) async {
+      await pumpForm(tester);
+
+      await tester.tap(find.text('인성 질문'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, '관리'), findsNothing);
+
+      await tester.tap(find.text('직무 질문'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, '관리'), findsOneWidget);
+      expect(find.bySemanticsLabel('직접 추가한 카테고리 관리'), findsOneWidget);
+    });
+
+    testWidgets('lists user categories with the lock note', (tester) async {
+      await pumpForm(tester);
+      await tester.tap(find.text('직무 질문'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, '시스템 설계'));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.widgetWithText(TextButton, '관리'));
+
+      expect(find.byType(ManageCategoriesSheet), findsOneWidget);
+      expect(find.text('내 카테고리 관리'), findsOneWidget);
+      expect(find.text('직무 질문 · 직접 추가한 카테고리 1개'), findsOneWidget);
+      expect(
+        find.text('기본 카테고리(직무 이해, 경력·프로젝트 경험 등 6개)는 이름을 바꾸거나 삭제할 수 없어요.'),
+        findsOneWidget,
+      );
+      expect(row('시스템 설계'), findsOneWidget);
+      expect(find.text('지금 선택한 카테고리'), findsOneWidget);
+      expect(find.bySemanticsLabel('‘시스템 설계’ 이름 바꾸기'), findsOneWidget);
+      expect(find.bySemanticsLabel('‘시스템 설계’ 삭제'), findsOneWidget);
+      // Built-ins are not listed.
+      expect(row('직무 이해'), findsNothing);
+
+      await tester.tap(find.widgetWithText(TextButton, '닫기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ManageCategoriesSheet), findsNothing);
+    });
+
+    testWidgets('rename: prefilled, duplicate blocked, saved live', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined).last);
+      await tester.pumpAndSettle();
+      expect(find.text('‘시스템 설계’ 카테고리의 새 이름을 입력하세요.'), findsOneWidget);
+      expect(find.text('이 카테고리로 기록한 질문에도 새 이름이 보여요'), findsOneWidget);
+      final field = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      final controller = tester.widget<TextField>(field).controller!;
+      expect(controller.text, '시스템 설계');
+      expect(controller.selection.extentOffset, '시스템 설계'.length);
+
+      TextButton saveInDialog() => tester.widget<TextButton>(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, '저장'),
+        ),
+      );
+      // Unchanged → disabled.
+      expect(saveInDialog().onPressed, isNull);
+
+      await tester.enterText(field, '전문 지식');
+      await tester.pump();
+      expect(find.text('‘전문 지식’ 카테고리가 이미 있어요. 다른 이름을 입력하세요.'), findsOneWidget);
+      expect(saveInDialog().onPressed, isNull);
+
+      await tester.enterText(field, ' 분산 시스템 ');
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, '저장'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(categories.renameCalls.single, (id: 18, name: '분산 시스템'));
+      expect(row('분산 시스템'), findsOneWidget);
+      // The form's chip changed too (the sheet is still open over it).
+      expect(find.widgetWithText(ChoiceChip, '분산 시스템'), findsOneWidget);
+      expect(viewModel.isDirty, isTrue); // the type was chosen in create
+    });
+
+    testWidgets('delete: confirm, removed, empty state', (tester) async {
+      await pumpForm(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('‘시스템 설계’ 카테고리를 삭제할까요?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, '삭제'));
+      await tester.pumpAndSettle();
+
+      expect(categories.deleteCalls, [18]);
+      expect(find.text('직접 추가한 카테고리가 없어요'), findsOneWidget);
+      expect(find.text('직무 질문 · 직접 추가한 카테고리 0개'), findsOneWidget);
+    });
+
+    testWidgets('delete in use: calm notice with a link to 12', (tester) async {
+      categories.inUse = {18};
+      await pumpForm(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '삭제'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('이 카테고리로 기록한 질문이 있어서 지금은 삭제할 수 없어요'), findsOneWidget);
+      expect(
+        find.text('기록은 그대로 안전해요. 질문들의 카테고리를 다른 것으로 바꾸면 삭제할 수 있어요.'),
+        findsOneWidget,
+      );
+      expect(row('시스템 설계'), findsOneWidget);
+
+      await tester.tap(find.text('이 카테고리 질문 보기'));
+      await tester.pumpAndSettle();
+      expect(openedCategories.single.id, 18);
+    });
+
+    testWidgets('delete failure: retry runs DELETE again without asking', (
+      tester,
+    ) async {
+      categories.deleteError = const NetworkException();
+      await pumpForm(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '삭제'));
+      await tester.pumpAndSettle();
+      expect(find.text('삭제하지 못했어요'), findsOneWidget);
+
+      categories.deleteError = null;
+      await tester.tap(find.widgetWithText(TextButton, '다시 시도'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(categories.deleteCalls, [18, 18]);
+      expect(find.text('직접 추가한 카테고리가 없어요'), findsOneWidget);
+    });
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('sheet follows a11y guidelines ($mode)', (tester) async {
+        final handle = tester.ensureSemantics();
+        categories.inUse = {18};
+        await pumpForm(tester, themeMode: mode);
+        await openSheet(tester);
+        await tester.tap(find.byIcon(Icons.delete_outline));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, '삭제'));
+        await tester.pumpAndSettle();
+
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+      });
+    }
+  });
 }

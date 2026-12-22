@@ -139,6 +139,11 @@ abstract class FormViewModel<F extends FormFieldKey, T> extends ChangeNotifier {
     return _submitted ? validate(field) : null;
   }
 
+  /// How many items show an issue (for the "확인이 필요한 항목이 {n}개
+  /// 있어요." SnackBar). Forms whose fields form one item (date + time)
+  /// override this.
+  int get issueCount => fields.where((f) => issueFor(f) != null).length;
+
   /// The first field (in display order) that shows an issue.
   F? get firstFieldWithIssue {
     for (final field in fields) {

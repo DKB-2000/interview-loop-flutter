@@ -35,6 +35,9 @@ abstract final class AppIconSize {
   static const double standard = 24;
   static const double inButton = 18;
   static const double inBadge = 16;
+
+  /// Leading icon of a row notice (handoff 10 item 6).
+  static const double notice = 20;
   static const double illustration = 48;
 }
 
@@ -51,4 +54,10 @@ abstract final class AppSizes {
   static const double skeletonLineHeight = 14;
   static const double linkCardMinHeight = 64;
   static const double chipSkeletonHeight = 32;
+
+  /// Row of the "내 카테고리 관리" sheet (handoff 10 item 6).
+  static const double manageRowMinHeight = 56;
+
+  /// Width of 08's round number field (handoff 08 item 3.1).
+  static const double roundFieldWidth = 120;
 }

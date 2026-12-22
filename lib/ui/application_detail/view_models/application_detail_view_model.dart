@@ -82,10 +82,6 @@ class ApplicationDetailViewModel extends ChangeNotifier {
   /// Today's date, for the deadline D-day label.
   DateTime get today => _clock();
 
-  /// Round to suggest for a new interview: one after the highest so far.
-  int get nextInterviewRound =>
-      _interviews.fold(0, (max, i) => i.round > max ? i.round : max) + 1;
-
   /// Shows an application saved by the edit form (06) and marks the screen
   /// changed so the list refreshes.
   void applyEditedApplication(Application application) {

@@ -15,6 +15,7 @@ import '../../core/localization/formatters.dart';
 import '../../core/theme/dimens.dart';
 import '../view_models/question_form_view_model.dart';
 import 'add_category_dialog.dart';
+import 'manage_categories_sheet.dart';
 
 /// Text scale above which the 대분류 segments use short labels.
 const _shortSegmentScale = 1.3;
@@ -27,10 +28,15 @@ class QuestionFormScreen extends StatefulWidget {
     super.key,
     required this.viewModel,
     required this.interviewContext,
+    required this.onOpenCategoryQuestions,
     this.focusAnswer = false,
   });
 
   final QuestionFormViewModel viewModel;
+
+  /// Opens screen 12 for a category (from the manage sheet's delete-refused
+  /// notice).
+  final OpenCategoryQuestions onOpenCategoryQuestions;
 
   /// For the context line under the app bar.
   final InterviewContext interviewContext;
@@ -74,11 +80,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     super.dispose();
   }
 
-  void _showSnackBar(String message, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), action: action));
-  }
+  void _showSnackBar(String message, {SnackBarAction? action}) =>
+      showFormSnackBar(context, message, action: action);
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
@@ -171,6 +174,14 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     }
   }
 
+  Future<void> _manageCategories(QuestionType type) =>
+      showManageCategoriesSheet(
+        context: context,
+        viewModel: _viewModel,
+        type: type,
+        onOpenCategoryQuestions: widget.onOpenCategoryQuestions,
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -243,7 +254,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
               maxLines: 4,
               maxLength: QuestionLimits.contentMax,
               maxLengthEnforcement: MaxLengthEnforcement.none,
-              buildCounter: _counter,
+              buildCounter: buildCharCounter,
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.next,
               onChanged: (v) => vm.content = v,
@@ -268,6 +279,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                 missingText: l10n.categoryGone,
               ),
               onAddCategory: _addCategory,
+              onManageCategories: _manageCategories,
             ),
             TextField(
               key: _keys[QuestionField.answer],
@@ -278,7 +290,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
               maxLines: 12,
               maxLength: QuestionLimits.answerMax,
               maxLengthEnforcement: MaxLengthEnforcement.none,
-              buildCounter: _counter,
+              buildCounter: buildCharCounter,
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
               onChanged: (v) => vm.answer = v,
@@ -310,102 +322,6 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       },
     );
   }
-
-  Widget _counter(
-    BuildContext context, {
-    required int currentLength,
-    required bool isFocused,
-    required int? maxLength,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final max = maxLength ?? 0;
-    final theme = Theme.of(context);
-    return Semantics(
-      label: l10n.charCounterSemantics(currentLength, max),
-      excludeSemantics: true,
-      child: Text(
-        l10n.charCounter(currentLength, max),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: currentLength > max
-              ? theme.colorScheme.error
-              : theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// A required group: "{label}" header (error-colored when invalid) with the
-/// current choice on the right, the control, and an error line.
-class _FieldGroup extends StatelessWidget {
-  const _FieldGroup({
-    required this.label,
-    required this.summary,
-    required this.summarySelected,
-    required this.child,
-    this.errorText,
-  });
-
-  final String label;
-  final String summary;
-  final bool summarySelected;
-  final Widget child;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final errorText = this.errorText;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          hint: l10n.requiredHint,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: errorText == null ? null : scheme.error,
-                ),
-              ),
-              Text(
-                summary,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: summarySelected
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        child,
-        if (errorText != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.lg,
-              top: AppSpacing.xs,
-            ),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                errorText,
-                style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 /// 대분류 segments → 소분류 chips (built-in, then "직접 추가한 카테고리",
@@ -417,12 +333,14 @@ class _CategoryPicker extends StatelessWidget {
     required this.enabled,
     required this.errorText,
     required this.onAddCategory,
+    required this.onManageCategories,
   });
 
   final QuestionFormViewModel viewModel;
   final bool enabled;
   final String? errorText;
   final ValueChanged<QuestionType> onAddCategory;
+  final ValueChanged<QuestionType> onManageCategories;
 
   @override
   Widget build(BuildContext context) {
@@ -431,7 +349,7 @@ class _CategoryPicker extends StatelessWidget {
     final name = viewModel.selectedCategoryName;
     final short =
         MediaQuery.textScalerOf(context).scale(1) > _shortSegmentScale;
-    return _FieldGroup(
+    return FormFieldGroup(
       label: l10n.categoryFieldLabel,
       summary: type != null && name != null
           ? categoryPath(l10n, type, name)
@@ -505,17 +423,32 @@ class _CategoryPicker extends StatelessWidget {
           if (groups.custom.isNotEmpty)
             SizedBox(
               width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.customCategoriesCaption,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.customCategoriesCaption,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  // Rename/delete live in a separate sheet (decisions.md #39).
+                  TextButton.icon(
+                    onPressed: enabled ? () => onManageCategories(type) : null,
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      size: AppIconSize.inButton,
+                    ),
+                    label: Text(
+                      l10n.manageCategories,
+                      semanticsLabel: l10n.manageCategoriesSemantics,
+                    ),
+                  ),
+                ],
               ),
             ),
           for (final category in groups.custom) chip(category),
@@ -656,7 +589,7 @@ class _RatingPicker extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final rating = this.rating;
-    return _FieldGroup(
+    return FormFieldGroup(
       label: l10n.ratingFieldLabel,
       summary: rating == null
           ? l10n.notSelected

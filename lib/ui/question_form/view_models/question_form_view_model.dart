@@ -43,6 +43,57 @@ final class CategoryDuplicate extends AddCategoryOutcome {
   final Category? existing;
 }
 
+/// What renaming a category led to (handoff 10 "Rename").
+sealed class RenameCategoryOutcome {
+  const RenameCategoryOutcome();
+}
+
+/// Renamed; the loaded list, chips and summary show the new name.
+final class CategoryRenamed extends RenameCategoryOutcome {
+  const CategoryRenamed(this.category);
+
+  final Category category;
+}
+
+/// 409 and the reloaded list has a same-type category with that name.
+final class RenameDuplicate extends RenameCategoryOutcome {
+  const RenameDuplicate();
+}
+
+/// 409 for another reason (e.g. the category became built-in).
+final class RenameRefused extends RenameCategoryOutcome {
+  const RenameRefused();
+}
+
+/// 404: deleted elsewhere. The list was reloaded.
+final class RenameTargetGone extends RenameCategoryOutcome {
+  const RenameTargetGone();
+}
+
+/// What deleting a category led to (handoff 10 "Delete").
+sealed class DeleteCategoryOutcome {
+  const DeleteCategoryOutcome({required this.selectionCleared});
+
+  /// Whether the form's selection was this category and got cleared.
+  final bool selectionCleared;
+}
+
+/// Deleted.
+final class CategoryDeleted extends DeleteCategoryOutcome {
+  const CategoryDeleted({required super.selectionCleared});
+}
+
+/// 404: it was already deleted; removed from the list as if deleted now.
+final class CategoryAlreadyGone extends DeleteCategoryOutcome {
+  const CategoryAlreadyGone({required super.selectionCleared});
+}
+
+/// 409 on a user category: a question uses it (decisions.md #40; the API
+/// has no error code, so the reason is inferred from `builtIn == false`).
+final class CategoryInUse extends DeleteCategoryOutcome {
+  const CategoryInUse() : super(selectionCleared: false);
+}
+
 /// How a 404 on save is explained (handoff 10 "404 on save").
 enum NotFoundCause {
   /// The selected category was deleted; the selection was cleared.
@@ -96,6 +147,7 @@ class QuestionFormViewModel extends FormViewModel<QuestionField, Question> {
   List<Category> _categories = const [];
   bool _categoriesLoaded = false;
   bool _categoryGone = false;
+  final Set<int> _busyCategoryIds = {};
 
   String get content => _content;
   String get answer => _answer;
@@ -164,8 +216,121 @@ class QuestionFormViewModel extends FormViewModel<QuestionField, Question> {
         : null;
   }
 
-  /// How many fields show an issue (for the "확인이 필요한 항목" SnackBar).
-  int get issueCount => fields.where((f) => issueFor(f) != null).length;
+  /// Whether a rename or delete of [categoryId] is in flight (its row in
+  /// the manage sheet shows a progress indicator; other rows stay usable).
+  bool isCategoryBusy(int categoryId) => _busyCategoryIds.contains(categoryId);
+
+  /// The category of [type] named [name] (trimmed, exact), other than
+  /// [excludeId]. Built-in ones count (rename duplicate check).
+  Category? findDuplicate(QuestionType type, String name, {int? excludeId}) {
+    final wanted = name.trim();
+    return _categories
+        .where(
+          (c) => c.id != excludeId && c.type == type && c.name.trim() == wanted,
+        )
+        .firstOrNull;
+  }
+
+  /// `PUT /categories/{id}`. Saved immediately; does not make the form
+  /// dirty (decisions.md #42). Field errors (400) and request failures come
+  /// back as `Result.error`.
+  Future<Result<RenameCategoryOutcome>> renameCategory(
+    Category category,
+    String rawName,
+  ) async {
+    final name = rawName.trim();
+    _setBusy(category.id, true);
+    final result = await _categoryRepository.renameCategory(category.id, name);
+    _setBusy(category.id, false);
+    switch (result) {
+      case Ok(:final value):
+        _categories = [
+          for (final c in _categories) c.id == value.id ? value : c,
+        ];
+        notify();
+        return Result.ok(CategoryRenamed(value));
+      case Error(error: ConflictException()):
+        await _reloadCategories();
+        return Result.ok(
+          findDuplicate(category.type, name, excludeId: category.id) != null
+              ? const RenameDuplicate()
+              : const RenameRefused(),
+        );
+      case Error(error: NotFoundException()):
+        await _reloadCategories();
+        _clearSelectionIfMissing();
+        return const Result.ok(RenameTargetGone());
+      case Error(:final error):
+        return Result.error(error);
+    }
+  }
+
+  /// `DELETE /categories/{id}`. Saved immediately; clears the selection
+  /// when it was this category. Request failures come back as
+  /// `Result.error`.
+  Future<Result<DeleteCategoryOutcome>> deleteCategory(
+    Category category,
+  ) async {
+    _setBusy(category.id, true);
+    final result = await _categoryRepository.deleteCategory(category.id);
+    _setBusy(category.id, false);
+    switch (result) {
+      case Ok():
+        return Result.ok(
+          CategoryDeleted(selectionCleared: _removeCategory(category.id)),
+        );
+      case Error(error: NotFoundException()):
+        return Result.ok(
+          CategoryAlreadyGone(selectionCleared: _removeCategory(category.id)),
+        );
+      case Error(error: ConflictException()):
+        return const Result.ok(CategoryInUse());
+      case Error(:final error):
+        return Result.error(error);
+    }
+  }
+
+  /// Removes [id] from the loaded list; returns whether it was selected.
+  bool _removeCategory(int id) {
+    _categories = [
+      for (final c in _categories)
+        if (c.id != id) c,
+    ];
+    final wasSelected = _categoryId == id;
+    if (wasSelected) {
+      _categoryId = null;
+      fieldChanged(QuestionField.category);
+    } else {
+      notify();
+    }
+    return wasSelected;
+  }
+
+  void _clearSelectionIfMissing() {
+    final selected = _categoryId;
+    if (selected != null && _categories.every((c) => c.id != selected)) {
+      _categoryId = null;
+      _categoryGone = true;
+      fieldChanged(QuestionField.category);
+    }
+  }
+
+  Future<void> _reloadCategories() async {
+    if (await _categoryRepository.getCategories() case Ok(:final value)) {
+      _categories = value;
+      _categoriesLoaded = true;
+      notify();
+    }
+  }
+
+  void _setBusy(int id, bool busy) {
+    if (busy) {
+      _busyCategoryIds.add(id);
+    } else {
+      _busyCategoryIds.remove(id);
+    }
+    notify();
+  }
 
   void _set(QuestionField field, void Function() assign) {
     assign();

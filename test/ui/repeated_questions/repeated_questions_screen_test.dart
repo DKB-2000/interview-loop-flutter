@@ -89,25 +89,71 @@ void main() {
     );
   });
 
-  testWidgets('default: intro, chips, cards in server order', (tester) async {
+  testWidgets('default: 2+ companies only, hidden count in the switch', (
+    tester,
+  ) async {
     await pumpScreen(tester);
 
-    expect(find.text('같은 카테고리에서 2번 이상 받은 질문 · 3개 카테고리'), findsOneWidget);
+    expect(find.text('회사 2곳 이상에서 받은 질문 · 2개 카테고리'), findsOneWidget);
     for (final label in ['전체', '인성', '직무', '기타']) {
       expect(find.widgetWithText(FilterChip, label), findsOneWidget);
     }
+    expect(
+      find.widgetWithText(SwitchListTile, '회사 1곳만 나온 것도 보기'),
+      findsOneWidget,
+    );
+    expect(find.text('회사 1곳에서만 나온 카테고리 1개 숨김'), findsOneWidget);
     final cards = tester.widgetList<RepeatedCategoryCard>(
       find.byType(RepeatedCategoryCard),
     );
-    expect(cards.map((c) => c.item.categoryId), [7, 11, 9]);
+    expect(cards.map((c) => c.item.categoryId), [7, 11]);
+    expect(repository.minCountCalls, [1]);
     expect(find.text('4개 회사'), findsOneWidget);
     expect(find.text('질문 5개 · 최근 12.13'), findsOneWidget);
     expect(find.text('질문 4개 · 최근 2025.11.03'), findsOneWidget);
     // Display and label are rounded separately from the raw value.
     expect(find.text('1.8 · 불만족'), findsOneWidget);
     expect(find.text('2.5 · 불만족'), findsOneWidget);
-    expect(find.text('3.5 · 만족'), findsOneWidget);
+    expect(find.text('1개 회사'), findsNothing);
+    // No section headers with the switch off.
+    expect(find.text('회사 2곳 이상에서 나온 카테고리'), findsNothing);
+  });
+
+  testWidgets('switch on: sections, neutral badge, no refetch', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.text('회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
+
+    expect(repository.listCalls, hasLength(1));
+    expect(viewModel.showSingleCompany, isTrue);
+    expect(find.text('기록한 질문의 모든 카테고리 · 3개'), findsOneWidget);
+    expect(find.text('회사 1곳에서만 나온 카테고리 1개 숨김'), findsNothing);
+    expect(find.text('회사 2곳 이상에서 나온 카테고리'), findsOneWidget);
+    expect(find.text('회사 1곳에서만 나온 카테고리'), findsOneWidget);
+    expect(find.text('2개'), findsOneWidget);
+    expect(find.text('1개'), findsOneWidget);
+    final cards = tester.widgetList<RepeatedCategoryCard>(
+      find.byType(RepeatedCategoryCard),
+    );
+    expect(cards.map((c) => c.item.categoryId), [7, 11, 9]);
     expect(find.text('1개 회사'), findsOneWidget);
+    expect(find.byIcon(Icons.business_outlined), findsOneWidget);
+    expect(find.text('3.5 · 만족'), findsOneWidget);
+
+    await tester.tap(find.text('회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
+  });
+
+  testWidgets('one question: "내 평가" instead of "내 평가 평균"', (tester) async {
+    repository.repeated = [
+      testRepeatedCategory(questionCount: 1, companyCount: 2),
+    ];
+    await pumpScreen(tester);
+
+    expect(find.text('내 평가'), findsOneWidget);
+    expect(find.text('내 평가 평균'), findsNothing);
   });
 
   testWidgets('filter chip refetches with the type', (tester) async {
@@ -117,8 +163,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.listCalls.last, QuestionType.job);
+    expect(repository.minCountCalls.last, 1);
+    expect(find.text('직무 질문 · 회사 2곳 이상 · 1개 카테고리'), findsOneWidget);
+    expect(find.byType(RepeatedCategoryCard), findsOneWidget);
+
+    await tester.tap(find.text('회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
     expect(find.text('직무 질문 · 2개 카테고리'), findsOneWidget);
-    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
   });
 
   testWidgets('filter change keeps cards with a progress bar', (tester) async {
@@ -129,37 +180,87 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, '인성'));
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    expect(find.byType(RepeatedCategoryCard), findsNWidgets(3));
+    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
 
     gate.complete();
     await tester.pumpAndSettle();
     expect(find.byType(RepeatedCategoryCard), findsOneWidget);
   });
 
-  testWidgets('empty 전체 hides intro and chips', (tester) async {
+  testWidgets('no questions at all hides intro, chips and switch', (
+    tester,
+  ) async {
     repository.repeated = [];
     await pumpScreen(tester);
 
-    expect(find.text('아직 반복된 질문이 없어요'), findsOneWidget);
+    expect(find.text('아직 기록한 질문이 없어요'), findsOneWidget);
     expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(SwitchListTile), findsNothing);
     await tester.tap(find.text('지원 내역으로 가기'));
     expect(goToApplications, 1);
   });
 
-  testWidgets('filtered empty offers 전체 보기', (tester) async {
+  testWidgets('nothing at 2+ companies: empty state turns the switch on', (
+    tester,
+  ) async {
+    repository.repeated = [
+      testRepeatedCategory(companyCount: 1),
+      testRepeatedCategory(
+        categoryId: 8,
+        categoryName: '지원 동기',
+        companyCount: 1,
+      ),
+    ];
+    await pumpScreen(tester);
+
+    expect(find.text('아직 여러 회사에서 나온 카테고리가 없어요'), findsOneWidget);
+    expect(find.byType(FilterChip), findsNWidgets(4));
+    expect(find.text('회사 1곳에서만 나온 카테고리 2개 숨김'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
+
+    expect(viewModel.showSingleCompany, isTrue);
+    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
+    // Only one group: no section headers.
+    expect(find.text('회사 1곳에서만 나온 카테고리'), findsNothing);
+  });
+
+  testWidgets('filtered, only one-company items: suggests the switch', (
+    tester,
+  ) async {
+    repository.repeated = [
+      testRepeatedCategory(),
+      testRepeatedCategory(
+        categoryId: 15,
+        questionType: QuestionType.etc,
+        categoryName: '처우·연봉',
+        companyCount: 1,
+      ),
+    ];
     await pumpScreen(tester);
 
     await tester.tap(find.widgetWithText(FilterChip, '기타'));
     await tester.pumpAndSettle();
-    expect(find.text('기타 질문 중 반복된 카테고리가 없어요'), findsOneWidget);
-    expect(
-      find.text('처우·연봉, 역질문 같은 기타 질문을 2번 이상 받으면 여기에 보여요.'),
-      findsOneWidget,
-    );
+    expect(find.text('기타 질문은 아직 여러 회사에서 나오지 않았어요'), findsOneWidget);
+    expect(find.text('회사 1곳에서만 나온 기타 질문 카테고리가 1개 있어요.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RepeatedCategoryCard), findsOneWidget);
+  });
+
+  testWidgets('filtered, nothing recorded: offers 전체 보기', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, '기타'));
+    await tester.pumpAndSettle();
+    expect(find.text('기타 질문은 아직 기록하지 않았어요'), findsOneWidget);
+    expect(find.text('처우·연봉, 역질문 같은 기타 질문을 기록하면 여기에 보여요.'), findsOneWidget);
 
     await tester.tap(find.text('전체 보기'));
     await tester.pumpAndSettle();
-    expect(find.byType(RepeatedCategoryCard), findsNWidgets(3));
+    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
   });
 
   testWidgets('loading: real chips, skeleton cards', (tester) async {
@@ -183,11 +284,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('반복 질문을 불러오지 못했어요'), findsOneWidget);
     expect(find.byType(FilterChip), findsNWidgets(4));
+    expect(find.byType(SwitchListTile), findsNothing);
 
     repository.listError = null;
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
-    expect(find.byType(RepeatedCategoryCard), findsNWidgets(2));
+    expect(find.byType(RepeatedCategoryCard), findsOneWidget);
   });
 
   testWidgets('card opens 12 with the category title', (tester) async {
@@ -204,6 +306,8 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpScreen(tester);
+    await tester.tap(find.text('회사 1곳만 나온 것도 보기'));
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
   });
@@ -212,6 +316,9 @@ void main() {
     testWidgets('follows a11y guidelines ($mode)', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpScreen(tester, themeMode: mode);
+      // Switch on: covers the neutral badge and section headers too.
+      viewModel.setShowSingleCompany(true);
+      await tester.pumpAndSettle();
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

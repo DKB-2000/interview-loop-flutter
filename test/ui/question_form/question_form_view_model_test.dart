@@ -232,4 +232,173 @@ void main() {
       expect(await viewModel.explainNotFound(), NotFoundCause.unknown);
     });
   });
+
+  group('manage categories (decisions.md #38-42)', () {
+    test('rename replaces the item; the selection summary follows', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      viewModel.selectCategory(category('시스템 설계'));
+      final dirtyBefore = viewModel.isDirty;
+
+      final result = await viewModel.renameCategory(
+        category('시스템 설계'),
+        '  분산 시스템 설계 ',
+      );
+
+      expect(result, isA<Ok<RenameCategoryOutcome>>());
+      expect(categories.renameCalls.single.name, '분산 시스템 설계');
+      expect(viewModel.selectedCategoryName, '분산 시스템 설계');
+      expect(
+        viewModel.categoriesOf(QuestionType.job).custom.single.name,
+        '분산 시스템 설계',
+      );
+      expect(viewModel.isDirty, dirtyBefore);
+    });
+
+    test(
+      'client duplicate check includes built-ins of the same type',
+      () async {
+        final viewModel = create();
+        await viewModel.loadCategories.execute();
+        final custom = category('시스템 설계');
+
+        expect(
+          viewModel.findDuplicate(
+            QuestionType.job,
+            ' 전문 지식 ',
+            excludeId: custom.id,
+          ),
+          isNotNull,
+        );
+        expect(
+          viewModel.findDuplicate(
+            QuestionType.etc,
+            '전문 지식',
+            excludeId: custom.id,
+          ),
+          isNull,
+        );
+        expect(
+          viewModel.findDuplicate(
+            QuestionType.job,
+            '시스템 설계',
+            excludeId: custom.id,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'rename 409 after a same-name category appeared → duplicate',
+      () async {
+        final viewModel = create();
+        await viewModel.loadCategories.execute();
+        categories.addElsewhere(
+          const Category(
+            id: 40,
+            type: QuestionType.job,
+            name: '코드 리뷰',
+            builtIn: false,
+          ),
+        );
+
+        final result = await viewModel.renameCategory(
+          category('시스템 설계'),
+          '코드 리뷰',
+        );
+
+        expect((result as Ok).value, isA<RenameDuplicate>());
+        expect(viewModel.categoriesOf(QuestionType.job).custom, hasLength(2));
+      },
+    );
+
+    test('rename 409 for another reason → refused', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      categories.renameError = const ConflictException();
+
+      final result = await viewModel.renameCategory(category('시스템 설계'), '새 이름');
+
+      expect((result as Ok).value, isA<RenameRefused>());
+    });
+
+    test('rename 404 reloads and clears a selection that is gone', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      final custom = category('시스템 설계');
+      viewModel.selectCategory(custom);
+      categories.removeElsewhere(custom.id);
+
+      final result = await viewModel.renameCategory(custom, '새 이름');
+
+      expect((result as Ok).value, isA<RenameTargetGone>());
+      expect(viewModel.categoryId, isNull);
+      expect(viewModel.categoriesOf(QuestionType.job).custom, isEmpty);
+    });
+
+    test('rename network failure is an error result', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      categories.renameError = const NetworkException();
+
+      final result = await viewModel.renameCategory(category('시스템 설계'), '새 이름');
+
+      expect(result, isA<Error<RenameCategoryOutcome>>());
+      expect(viewModel.isCategoryBusy(category('시스템 설계').id), isFalse);
+    });
+
+    test('delete removes it and clears the selection', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      final custom = category('시스템 설계');
+      viewModel.selectCategory(custom);
+
+      final result = await viewModel.deleteCategory(custom);
+
+      final outcome = (result as Ok).value as CategoryDeleted;
+      expect(outcome.selectionCleared, isTrue);
+      expect(viewModel.categoryId, isNull);
+      expect(viewModel.categoriesOf(QuestionType.job).custom, isEmpty);
+    });
+
+    test('delete 409 on a user category means "in use"', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      final custom = category('시스템 설계');
+      categories.inUse = {custom.id};
+
+      final result = await viewModel.deleteCategory(custom);
+
+      expect((result as Ok).value, isA<CategoryInUse>());
+      expect(viewModel.categoriesOf(QuestionType.job).custom, hasLength(1));
+    });
+
+    test('delete 404 removes the row as if deleted', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      final custom = category('시스템 설계');
+      categories.removeElsewhere(custom.id);
+
+      final result = await viewModel.deleteCategory(custom);
+
+      expect((result as Ok).value, isA<CategoryAlreadyGone>());
+      expect(viewModel.categoriesOf(QuestionType.job).custom, isEmpty);
+    });
+
+    test('delete failure keeps the row; busy only while running', () async {
+      final viewModel = create();
+      await viewModel.loadCategories.execute();
+      final custom = category('시스템 설계');
+      categories.deleteError = const NetworkException();
+
+      final future = viewModel.deleteCategory(custom);
+      expect(viewModel.isCategoryBusy(custom.id), isTrue);
+      final result = await future;
+
+      expect(result, isA<Error<DeleteCategoryOutcome>>());
+      expect(viewModel.isCategoryBusy(custom.id), isFalse);
+      expect(viewModel.categoriesOf(QuestionType.job).custom, hasLength(1));
+    });
+  });
 }

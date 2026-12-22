@@ -102,19 +102,23 @@ class AppRoutes {
     );
   }
 
-  /// Opens form 08: edit when [interview] is set, otherwise create.
+  /// Opens form 08 in edit mode for [interview]. The application's other
+  /// interviews are fetched in the background for the same-round notice
+  /// (handoff 08 API gap 1).
   Future<FormOutcome<Interview>?> openInterviewForm(
     BuildContext context, {
     required int applicationId,
-    Interview? interview,
-    int suggestedRound = 1,
+    required Interview interview,
+    String? companyName,
+    String? position,
     bool focusReview = false,
   }) {
     return Navigator.of(context).push(
       _interviewFormRoute(
         applicationId: applicationId,
         interview: interview,
-        suggestedRound: suggestedRound,
+        companyName: companyName,
+        position: position,
         focusReview: focusReview,
       ),
     );
@@ -124,10 +128,13 @@ class AppRoutes {
   /// new interview's detail screen 07 (handoff 07 "Entry"), and this
   /// completes when 07 closes. `null` when the form was cancelled;
   /// [InterviewDetailOutcome.changed] also when the application was gone.
+  ///
+  /// [existingInterviews] (05's loaded list, or `null` when it is not
+  /// available) gives the suggested round and the same-round notice.
   Future<InterviewDetailOutcome?> createInterview(
     BuildContext context, {
     required int applicationId,
-    required int suggestedRound,
+    required List<Interview>? existingInterviews,
     String? companyName,
     String? position,
   }) async {
@@ -138,7 +145,9 @@ class AppRoutes {
 
     final route = _interviewFormRoute(
       applicationId: applicationId,
-      suggestedRound: suggestedRound,
+      existingInterviews: existingInterviews,
+      companyName: companyName,
+      position: position,
       onCreated: (interview) {
         final detail = _interviewDetailRoute(
           applicationId: applicationId,
@@ -263,6 +272,13 @@ class AppRoutes {
             viewModel: viewModel,
             interviewContext: interviewContext,
             focusAnswer: focusAnswer,
+            // 07 → 10 → 12 → 09 → 10 is accepted for v1 (decisions.md #48).
+            onOpenCategoryQuestions: (category) => openRepeatedCategory(
+              context,
+              categoryId: category.id,
+              categoryName: category.name,
+              questionType: category.type,
+            ),
           ),
         ),
       ),
@@ -316,21 +332,31 @@ class AppRoutes {
   MaterialPageRoute<FormOutcome<Interview>> _interviewFormRoute({
     required int applicationId,
     Interview? interview,
-    int suggestedRound = 1,
+    List<Interview>? existingInterviews,
+    String? companyName,
+    String? position,
     bool focusReview = false,
     ValueChanged<Interview>? onCreated,
   }) {
     return MaterialPageRoute<FormOutcome<Interview>>(
       fullscreenDialog: true,
       builder: (context) => ViewModelScope<InterviewFormViewModel>(
-        create: () => InterviewFormViewModel(
-          interviewRepository: dependencies.interviewRepository,
-          applicationId: applicationId,
-          initial: interview,
-          suggestedRound: suggestedRound,
-        ),
+        create: () {
+          final viewModel = InterviewFormViewModel(
+            interviewRepository: dependencies.interviewRepository,
+            applicationId: applicationId,
+            initial: interview,
+            existingInterviews: existingInterviews,
+          );
+          if (interview != null) {
+            viewModel.loadExistingInterviews.execute().ignore();
+          }
+          return viewModel;
+        },
         builder: (context, viewModel) => InterviewFormScreen(
           viewModel: viewModel,
+          companyName: companyName,
+          position: position,
           focusReview: focusReview,
           onCreated: onCreated,
         ),
@@ -368,6 +394,8 @@ class AppRoutes {
                 context,
                 applicationId: applicationId,
                 interview: interview,
+                companyName: viewModel.companyName,
+                position: viewModel.position,
                 focusReview: focusReview,
               ),
           onAddQuestion: (interviewContext) =>
@@ -401,10 +429,10 @@ class AppRoutes {
           viewModel: viewModel,
           onEditApplication: (application) =>
               editApplication(context, application),
-          onCreateInterview: ({required suggestedRound}) => createInterview(
+          onCreateInterview: ({required existingInterviews}) => createInterview(
             context,
             applicationId: id,
-            suggestedRound: suggestedRound,
+            existingInterviews: existingInterviews,
             companyName: viewModel.application?.companyName,
             position: viewModel.application?.position,
           ),
