@@ -1,17 +1,28 @@
-# interview_loop
+# interview_loop (Flutter Android 앱)
 
-A new Flutter project.
+실제로 본 면접을 기록하고, 여러 회사에서 반복된 질문과 약점을 모아 다음 면접 준비로 잇는 앱의 Android 클라이언트다.
 
-## Getting Started
+- 백엔드(Spring Boot): https://github.com/DKB-2000/interview-loop-app
+- 디자인 시안·명세: 백엔드 저장소의 `docs/design/`
+- **개발 환경 설정(새 PC):** 백엔드 저장소의 [`docs/setup.md`](https://github.com/DKB-2000/interview-loop-app/blob/main/docs/setup.md)
 
-This project is a starting point for a Flutter application.
+## 빠른 시작
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+flutter pub get
+flutter test
+flutter run            # 에뮬레이터를 먼저 켜고, 백엔드(localhost:8080)도 실행해 둔다
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+에뮬레이터에서는 `http://10.0.2.2:8080`으로 PC의 백엔드에 접속한다.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## 구조
+
+공식 Flutter 아키텍처(MVVM)를 따른다.
+
+- `lib/config/`: 앱 설정(API 주소 등)
+- `lib/data/`: API 클라이언트, Repository
+- `lib/domain/`: 모델
+- `lib/ui/`: 화면별 View·ViewModel, 공통 위젯과 테마
+- `lib/l10n/`: 한국어 문구(ARB)
+- `lib/utils/`: 공통 유틸리티
