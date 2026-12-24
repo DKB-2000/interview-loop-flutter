@@ -12,6 +12,7 @@ import 'models/page_response_api_model.dart';
 import 'models/problem_detail_api_model.dart';
 import 'models/question_api_model.dart';
 import 'models/repeated_question_api_model.dart';
+import 'models/similar_group_api_model.dart';
 import 'models/similar_question_api_model.dart';
 
 /// Stateless HTTP wrapper for the interview-loop REST API.
@@ -275,6 +276,29 @@ class ApiClient {
         headers: _jsonHeaders,
       ),
       (json) => SimilarQuestionsApiModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// `GET /similar-groups`: groups of 2+ similarly worded questions, most
+  /// companies first (then lower average, null last; then most recent).
+  /// Recomputed on every request.
+  Future<Result<List<SimilarGroupApiModel>>> getSimilarGroups() {
+    return _send(
+      () => _httpClient.get(_uri('/similar-groups'), headers: _jsonHeaders),
+      (json) => _list(json, SimilarGroupApiModel.fromJson),
+    );
+  }
+
+  /// `GET /similar-groups/{groupId}`: the group and its members, newest
+  /// interview first. 404 when the group no longer exists.
+  Future<Result<SimilarGroupDetailApiModel>> getSimilarGroup(int groupId) {
+    return _send(
+      () => _httpClient.get(
+        _uri('/similar-groups/$groupId'),
+        headers: _jsonHeaders,
+      ),
+      (json) =>
+          SimilarGroupDetailApiModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

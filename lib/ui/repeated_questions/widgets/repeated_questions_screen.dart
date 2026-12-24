@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/question.dart';
 import '../../../domain/models/repeated_question.dart';
+import '../../../domain/models/similar_group.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../core/localization/enum_labels.dart';
 import '../../core/localization/formatters.dart';
@@ -13,22 +14,31 @@ import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/state_message.dart';
 import '../../core/widgets/tappable_card.dart';
 import '../view_models/repeated_questions_view_model.dart';
+import 'similar_group_card.dart';
 
 /// Opens screen 12 for a category; completes with `true` when something
 /// changed there.
 typedef OpenRepeatedCategory = Future<bool> Function(RepeatedCategory item);
 
-/// Screen 11: 반복 질문 (tab 2), one card per category (decisions.md #31).
+/// Opens the group detail; completes with `true` when something changed
+/// there (or the group was gone).
+typedef OpenSimilarGroup = Future<bool> Function(SimilarGroup group);
+
+/// Screen 11: 반복 질문 (tab 2). A segment switches between one card per
+/// category (decisions.md #31, the default) and groups of similarly worded
+/// questions (handoff 16 B).
 class RepeatedQuestionsScreen extends StatefulWidget {
   const RepeatedQuestionsScreen({
     super.key,
     required this.viewModel,
     required this.onOpenCategory,
+    required this.onOpenGroup,
     required this.onGoToApplications,
   });
 
   final RepeatedQuestionsViewModel viewModel;
   final OpenRepeatedCategory onOpenCategory;
+  final OpenSimilarGroup onOpenGroup;
   final VoidCallback onGoToApplications;
 
   @override
@@ -38,12 +48,14 @@ class RepeatedQuestionsScreen extends StatefulWidget {
 
 class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
   final _scrollController = ScrollController();
+  final _similarScrollController = ScrollController();
 
   RepeatedQuestionsViewModel get _viewModel => widget.viewModel;
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _similarScrollController.dispose();
     super.dispose();
   }
 
@@ -54,22 +66,29 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
 
   Future<void> _open(RepeatedCategory item) async {
     final changed = await widget.onOpenCategory(item);
-    if (changed) await _viewModel.load.execute();
+    if (changed) await _viewModel.refreshAfterChange();
+  }
+
+  Future<void> _openGroup(SimilarGroup group) async {
+    final changed = await widget.onOpenGroup(group);
+    if (changed) await _viewModel.refreshAfterChange();
   }
 
   void _setShowSingleCompany(bool value) {
     final l10n = AppLocalizations.of(context);
     final view = View.of(context);
     final direction = Directionality.of(context);
-    final single = _viewModel.singleCompany.length;
+    final similar = _viewModel.view == RepeatedView.similar;
+    final single = similar
+        ? _viewModel.singleCompanyGroups.length
+        : _viewModel.singleCompany.length;
     _viewModel.setShowSingleCompany(value);
-    SemanticsService.sendAnnouncement(
-      view,
-      value
-          ? l10n.singleCompanyShownAnnouncement(single)
-          : l10n.singleCompanyHiddenAnnouncement,
-      direction,
-    ).ignore();
+    SemanticsService.sendAnnouncement(view, switch ((similar, value)) {
+      (false, true) => l10n.singleCompanyShownAnnouncement(single),
+      (false, false) => l10n.singleCompanyHiddenAnnouncement,
+      (true, true) => l10n.singleCompanyGroupsShownAnnouncement(single),
+      (true, false) => l10n.singleCompanyGroupsHiddenAnnouncement,
+    }, direction).ignore();
   }
 
   @override
@@ -78,34 +97,221 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navRepeatedQuestions)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_viewModel, _viewModel.load]),
-        builder: (context, _) => RefreshIndicator(
-          onRefresh: _viewModel.load.execute,
-          child: _buildBody(context),
-        ),
+        listenable: Listenable.merge([
+          _viewModel,
+          _viewModel.load,
+          _viewModel.loadGroups,
+        ]),
+        builder: (context, _) {
+          final vm = _viewModel;
+          final load = vm.load;
+          // No questions at all: 11's existing state, segments hidden
+          // (handoff 16 States).
+          if (vm.isEmptyAll && !load.running && !load.error) {
+            return RefreshIndicator(
+              onRefresh: load.execute,
+              child: ScrollableStateMessage(
+                child: StateMessage(
+                  icon: Icons.forum_outlined,
+                  title: l10n.repeatedEmptyTitle,
+                  body: l10n.repeatedEmptyBody,
+                  action: FilledButton.tonal(
+                    onPressed: widget.onGoToApplications,
+                    child: Text(l10n.goToApplications),
+                  ),
+                ),
+              ),
+            );
+          }
+          return Column(
+            children: [
+              _ViewSegments(selected: vm.view, onSelected: vm.selectView),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: vm.refreshVisible,
+                  child: switch (vm.view) {
+                    RepeatedView.category => _buildBody(context),
+                    RepeatedView.similar => _buildSimilarBody(context),
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
+  /// The similar-question view (handoff 16 B, frames 5–6).
+  Widget _buildSimilarBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final vm = _viewModel;
+    final load = vm.loadGroups;
+
+    if (load.error && !load.running) {
+      return ScrollableStateMessage(
+        child: StateMessage(
+          icon: Icons.error_outline,
+          tone: StateMessageTone.error,
+          title: l10n.repeatedErrorTitle,
+          body: l10n.networkErrorBody,
+          action: FilledButton.icon(
+            onPressed: load.execute,
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.retry),
+          ),
+        ),
+      );
+    }
+    if (vm.isGroupsEmpty) {
+      return ScrollableStateMessage(
+        child: StateMessage(
+          icon: Icons.forum_outlined,
+          title: l10n.similarGroupsEmptyTitle,
+          body: l10n.similarGroupsEmptyBody,
+          action: FilledButton.tonal(
+            onPressed: () => vm.selectView(RepeatedView.category),
+            child: Text(l10n.showByCategory),
+          ),
+        ),
+      );
+    }
+
+    final showingData = vm.groupsLoaded;
+    final refreshing = showingData && load.running;
+    final visible = vm.visibleGroups;
+
+    return CustomScrollView(
+      controller: _similarScrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: showingData
+              ? _IntroText(
+                  vm.showSingleCompany
+                      ? l10n.similarGroupsIntroEverything(visible.length)
+                      : l10n.similarGroupsIntroMulti(visible.length),
+                )
+              : const _IntroSkeleton(),
+        ),
+        const SliverToBoxAdapter(child: _GroupsNotice()),
+        SliverToBoxAdapter(
+          child: _SingleCompanySwitch(
+            value: vm.showSingleCompany,
+            hiddenCount: showingData ? vm.hiddenGroupCount : 0,
+            hiddenLabel: l10n.hiddenSingleCompanyGroupCount,
+            onChanged: _setShowSingleCompany,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: AppSpacing.xs,
+            child: refreshing ? const LinearProgressIndicator() : null,
+          ),
+        ),
+        if (!showingData)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Semantics(
+                label: l10n.similarGroupsLoadingSemantics,
+                child: const ExcludeSemantics(
+                  child: Column(
+                    children: [
+                      _CardSkeleton(),
+                      SizedBox(height: AppSpacing.md),
+                      _CardSkeleton(),
+                      SizedBox(height: AppSpacing.md),
+                      _CardSkeleton(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (visible.isEmpty)
+          // Groups exist, but only at one company (switch off).
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: StateMessage(
+                icon: Icons.forum_outlined,
+                title: l10n.similarGroupsNoMultiTitle,
+                body: l10n.similarGroupsNoMultiBody,
+                action: FilledButton.tonal(
+                  onPressed: () => _setShowSingleCompany(true),
+                  child: Text(l10n.showSingleCompanySwitch),
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            sliver: _groupList(vm),
+          ),
+      ],
+    );
+  }
+
+  /// Group cards, split into sections when the switch is on and both kinds
+  /// exist (as the category view).
+  Widget _groupList(RepeatedQuestionsViewModel vm) {
+    final l10n = AppLocalizations.of(context);
+    final multi = vm.multiCompanyGroups;
+    final single = vm.singleCompanyGroups;
+    final sectioned =
+        vm.showSingleCompany && multi.isNotEmpty && single.isNotEmpty;
+    final entries = <Object>[
+      if (sectioned) _Section.multi,
+      ...multi,
+      if (vm.showSingleCompany) ...[if (sectioned) _Section.single, ...single],
+    ];
+    return SliverList.builder(
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        final top = index == 0 ? 0.0 : AppSpacing.md;
+        return Padding(
+          padding: EdgeInsets.only(top: top),
+          child: switch (entry) {
+            _Section.multi => _SectionHeader(
+              title: l10n.sectionMultiCompanyGroups,
+              count: multi.length,
+            ),
+            _Section.single => _SectionHeader(
+              title: l10n.sectionSingleCompanyGroups,
+              count: single.length,
+            ),
+            final SimilarGroup group => SimilarGroupCard(
+              key: ValueKey(group.groupId),
+              group: group,
+              today: vm.today,
+              onTap: () => _openGroup(group),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        );
+      },
+    );
+  }
+
+  /// The category view (batch 3, unchanged).
   Widget _buildBody(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final vm = _viewModel;
     final load = vm.load;
     final failed = load.error && !load.running;
-
-    if (vm.isEmptyAll && !load.running && !failed) {
-      return ScrollableStateMessage(
-        child: StateMessage(
-          icon: Icons.forum_outlined,
-          title: l10n.repeatedEmptyTitle,
-          body: l10n.repeatedEmptyBody,
-          action: FilledButton.tonal(
-            onPressed: widget.onGoToApplications,
-            child: Text(l10n.goToApplications),
-          ),
-        ),
-      );
-    }
 
     final filters = _FilterChips(
       selected: vm.filter,
@@ -159,6 +365,7 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
           child: _SingleCompanySwitch(
             value: vm.showSingleCompany,
             hiddenCount: showingData ? vm.hiddenCount : 0,
+            hiddenLabel: l10n.hiddenSingleCompanyCount,
             onChanged: _setShowSingleCompany,
           ),
         ),
@@ -342,11 +549,15 @@ class _SingleCompanySwitch extends StatelessWidget {
   const _SingleCompanySwitch({
     required this.value,
     required this.hiddenCount,
+    required this.hiddenLabel,
     required this.onChanged,
   });
 
   final bool value;
   final int hiddenCount;
+
+  /// "회사 1곳에서만 나온 {카테고리|묶음} {k}개 숨김".
+  final String Function(int count) hiddenLabel;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -366,12 +577,118 @@ class _SingleCompanySwitch extends StatelessWidget {
         ),
         subtitle: showSubtitle
             ? Text(
-                l10n.hiddenSingleCompanyCount(hiddenCount),
+                hiddenLabel(hiddenCount),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               )
             : null,
+      ),
+    );
+  }
+}
+
+/// "카테고리별 · 비슷한 질문" (handoff 16 B item 1).
+class _ViewSegments extends StatelessWidget {
+  const _ViewSegments({required this.selected, required this.onSelected});
+
+  final RepeatedView selected;
+  final ValueChanged<RepeatedView> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Semantics(
+        container: true,
+        label: l10n.repeatedViewSegmentsLabel,
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<RepeatedView>(
+            segments: [
+              ButtonSegment(
+                value: RepeatedView.category,
+                label: Text(l10n.repeatedViewCategory),
+              ),
+              ButtonSegment(
+                value: RepeatedView.similar,
+                label: Text(l10n.repeatedViewSimilar),
+              ),
+            ],
+            selected: {selected},
+            onSelectionChanged: (selection) => onSelected(selection.single),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The similar view's candidate notice (always shown; handoff 16 B).
+class _GroupsNotice extends StatelessWidget {
+  const _GroupsNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.info_outline,
+              size: AppIconSize.inBadge,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).similarGroupsNotice,
+              style: theme.textTheme.bodySmall?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `bodyMedium` onSurfaceVariant intro line.
+class _IntroText extends StatelessWidget {
+  const _IntroText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -391,33 +708,16 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final filter = this.filter;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.md,
+    return _IntroText(switch ((filter, showSingleCompany)) {
+      (null, false) => l10n.repeatedIntroMulti(count),
+      (null, true) => l10n.repeatedIntroEverything(count),
+      (final type?, false) => l10n.repeatedIntroTypeMulti(
+        type.label(l10n),
+        count,
       ),
-      child: Text(
-        switch ((filter, showSingleCompany)) {
-          (null, false) => l10n.repeatedIntroMulti(count),
-          (null, true) => l10n.repeatedIntroEverything(count),
-          (final type?, false) => l10n.repeatedIntroTypeMulti(
-            type.label(l10n),
-            count,
-          ),
-          (final type?, true) => l10n.repeatedIntroType(
-            type.label(l10n),
-            count,
-          ),
-        },
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
+      (final type?, true) => l10n.repeatedIntroType(type.label(l10n), count),
+    });
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../domain/models/question.dart';
 import '../../../domain/models/repeated_question.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../core/localization/enum_labels.dart';
@@ -264,16 +265,21 @@ class _Summary extends StatelessWidget {
 }
 
 /// One question: company · position, round · date, rating, question (3
-/// lines), answer preview (2 lines).
+/// lines), optional category line, answer preview (2 lines).
 class CategoryQuestionCard extends StatelessWidget {
   const CategoryQuestionCard({
     super.key,
     required this.item,
     required this.onTap,
+    this.category,
   });
 
   final CategoryQuestion item;
   final VoidCallback onTap;
+
+  /// "{type} › {name}" under the question, for a similar-question group's
+  /// members (they can come from different categories; handoff 16 C).
+  final ({QuestionType type, String name})? category;
 
   @override
   Widget build(BuildContext context) {
@@ -309,18 +315,33 @@ class CategoryQuestionCard extends StatelessWidget {
       ],
     );
     final badge = RatingBadge(rating: item.rating);
+    final category = this.category;
+    final date = formatDateForSemantics(item.interviewedAt, locale);
 
     return TappableCard(
-      semanticsLabel: l10n.categoryQuestionSemantics(
-        item.companyName,
-        item.position,
-        item.round,
-        formatDateForSemantics(item.interviewedAt, locale),
-        item.content,
-        item.rating,
-        ratingLabel(l10n, item.rating),
-        answer ?? l10n.noAnswer,
-      ),
+      semanticsLabel: category == null
+          ? l10n.categoryQuestionSemantics(
+              item.companyName,
+              item.position,
+              item.round,
+              date,
+              item.content,
+              item.rating,
+              ratingLabel(l10n, item.rating),
+              answer ?? l10n.noAnswer,
+            )
+          : l10n.groupMemberSemantics(
+              item.companyName,
+              item.position,
+              item.round,
+              date,
+              item.content,
+              category.type.label(l10n),
+              category.name,
+              item.rating,
+              ratingLabel(l10n, item.rating),
+              answer ?? l10n.noAnswer,
+            ),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,6 +366,11 @@ class CategoryQuestionCard extends StatelessWidget {
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),
+          if (category != null)
+            Text(
+              categoryPath(l10n, category.type, category.name),
+              style: secondary,
+            ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             answer ?? l10n.answerNotWritten,

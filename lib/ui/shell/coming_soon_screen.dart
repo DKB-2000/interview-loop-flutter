@@ -4,7 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../core/widgets/state_message.dart';
 
 /// Placeholder for tabs whose screens are not built yet
-/// (반복 질문, 약점 노트, 설정).
+/// (약점 노트).
 class ComingSoonScreen extends StatelessWidget {
   const ComingSoonScreen({super.key, required this.title, required this.icon});
 

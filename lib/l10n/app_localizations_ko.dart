@@ -1199,6 +1199,134 @@ class AppLocalizationsKo extends AppLocalizations {
   String get singleCompanyHiddenAnnouncement => '회사 2곳 이상에서 나온 카테고리만 보여요';
 
   @override
+  String get repeatedViewSegmentsLabel => '모아보기 기준';
+
+  @override
+  String get repeatedViewCategory => '카테고리별';
+
+  @override
+  String get repeatedViewSimilar => '비슷한 질문';
+
+  @override
+  String similarGroupsIntroMulti(int count) {
+    return '회사 2곳 이상에서 받은 비슷한 질문 · $count개 묶음';
+  }
+
+  @override
+  String similarGroupsIntroEverything(int count) {
+    return '기록한 질문의 비슷한 질문 묶음 · $count개';
+  }
+
+  @override
+  String get similarGroupsNotice => '문장이 비슷한 질문끼리 묶은 후보예요. 다른 질문이 섞여 있을 수 있어요.';
+
+  @override
+  String hiddenSingleCompanyGroupCount(int count) {
+    return '회사 1곳에서만 나온 묶음 $count개 숨김';
+  }
+
+  @override
+  String get sectionMultiCompanyGroups => '회사 2곳 이상에서 나온 묶음';
+
+  @override
+  String get sectionSingleCompanyGroups => '회사 1곳에서만 나온 묶음';
+
+  @override
+  String singleCompanyGroupsShownAnnouncement(int count) {
+    return '회사 1곳에서만 나온 묶음 $count개를 함께 보여요';
+  }
+
+  @override
+  String get singleCompanyGroupsHiddenAnnouncement => '회사 2곳 이상에서 나온 묶음만 보여요';
+
+  @override
+  String get similarGroupsEmptyTitle => '아직 비슷한 질문 묶음이 없어요';
+
+  @override
+  String get similarGroupsEmptyBody =>
+      '여러 회사에서 문장이 비슷한 질문을 받으면 여기에 묶여요. 방금 기록한 질문은 반영되기까지 잠시 걸릴 수 있어요.';
+
+  @override
+  String get showByCategory => '카테고리별로 보기';
+
+  @override
+  String get similarGroupsNoMultiTitle => '아직 여러 회사에서 나온 묶음이 없어요';
+
+  @override
+  String get similarGroupsNoMultiBody =>
+      '지금까지 묶인 질문은 모두 회사 1곳에서만 나왔어요. 다른 회사 면접에서도 비슷한 질문을 받으면 여기에 모여요.';
+
+  @override
+  String get similarGroupsLoadingSemantics => '비슷한 질문 묶음을 불러오는 중';
+
+  @override
+  String groupCategoryMore(String path, int count) {
+    return '$path 외 $count개';
+  }
+
+  @override
+  String get similarGroupSemanticsPrefix => '비슷한 질문 묶음 후보';
+
+  @override
+  String similarGroupSemanticsStats(int companies, int questions) {
+    return '$companies개 회사에서 질문 $questions개';
+  }
+
+  @override
+  String similarGroupSemanticsRating(String average, String label) {
+    return '내 평가 평균 $average점, $label';
+  }
+
+  @override
+  String similarGroupSemanticsRecent(String date) {
+    return '최근 $date';
+  }
+
+  @override
+  String get similarGroupTitle => '비슷한 질문 묶음';
+
+  @override
+  String get similarGroupMembersSection => '묶인 질문 · 최근 면접 순';
+
+  @override
+  String get similarGroupEmptyTitle => '이 묶음에 남은 질문이 없어요';
+
+  @override
+  String get similarGroupEmptyBody => '질문이 삭제되었거나 묶음이 다시 계산되었어요.';
+
+  @override
+  String get similarGroupNotFoundTitle => '묶음을 찾을 수 없어요';
+
+  @override
+  String get similarGroupNotFoundBody => '다시 계산되어 바뀌었을 수 있어요.';
+
+  @override
+  String similarGroupSummaryStats(int companies, int questions) {
+    return '$companies개 회사, 질문 $questions개';
+  }
+
+  @override
+  String similarGroupSummaryRating(String average, String label) {
+    return '내 평가 평균 $average점 $label';
+  }
+
+  @override
+  String groupMemberSemantics(
+    String company,
+    String position,
+    int round,
+    String date,
+    String content,
+    String type,
+    String category,
+    int rating,
+    String label,
+    String answer,
+  ) {
+    return '$company, $position, $round차 면접, $date. 질문: $content. $type, $category. 자기 평가 $rating점, $label. 답변: $answer.';
+  }
+
+  @override
   String get manageCategories => '관리';
 
   @override
@@ -1396,4 +1524,78 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reviewTooLong => '면접 후기는 2000자 이하로 입력하세요.';
+
+  @override
+  String get settingsInfoSection => '정보';
+
+  @override
+  String get openSourceLicenses => '오픈소스 라이선스';
+
+  @override
+  String get appVersion => '앱 버전';
+
+  @override
+  String appVersionValue(String version, String build) {
+    return '$version ($build)';
+  }
+
+  @override
+  String appVersionSemantics(String version, String build) {
+    return '앱 버전 $version, 빌드 $build';
+  }
+
+  @override
+  String get licensesServerModelsSection => '서버에서 사용하는 모델';
+
+  @override
+  String get licensesServerModelsBody =>
+      '비슷한 질문 후보를 찾을 때 서버에서 사용해요. 앱에는 포함되어 있지 않아요.';
+
+  @override
+  String get licenseAuthorKey => '만든 이';
+
+  @override
+  String get licenseLicenseKey => '라이선스';
+
+  @override
+  String get licenseChangesKey => '변경 사항';
+
+  @override
+  String get licenseRelationKey => '관계';
+
+  @override
+  String get licenseSourceKey => '출처';
+
+  @override
+  String get koSrobertaChanges => 'ONNX 형식으로 변환하고 int8로 양자화해 사용';
+
+  @override
+  String get klueRobertaAuthor => 'KLUE Benchmark (Park 외, 2021)';
+
+  @override
+  String get klueRobertaRelation => 'ko-sroberta-multitask의 기반 모델';
+
+  @override
+  String get viewModelPage => '모델 페이지 보기';
+
+  @override
+  String viewModelPageSemantics(String model) {
+    return '$model 모델 페이지 보기';
+  }
+
+  @override
+  String get ccBySaFullText => 'CC BY-SA 4.0 라이선스 전문';
+
+  @override
+  String get externalBrowserHint => '외부 브라우저에서 열려요';
+
+  @override
+  String get bundledOpenSource => '앱에 포함된 오픈소스';
+
+  @override
+  String get bundledOpenSourceBody =>
+      'Flutter 패키지, Pretendard 글꼴, Material Icons';
+
+  @override
+  String get linkOpenFailedShort => '링크를 열지 못했어요';
 }

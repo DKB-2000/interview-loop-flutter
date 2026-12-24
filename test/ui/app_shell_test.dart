@@ -3,6 +3,8 @@ import 'package:interview_loop/ui/app.dart';
 import 'package:interview_loop/ui/application_detail/widgets/application_detail_screen.dart';
 import 'package:interview_loop/ui/application_list/widgets/application_card.dart';
 import 'package:interview_loop/ui/repeated_questions/widgets/repeated_questions_screen.dart';
+import 'package:interview_loop/ui/settings/widgets/licenses_screen.dart';
+import 'package:interview_loop/ui/settings/widgets/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../testing/fakes.dart';
@@ -11,6 +13,7 @@ import '../testing/models.dart';
 void main() {
   late FakeApplicationRepository applications;
   late FakeRepeatedQuestionRepository repeated;
+  late FakeSimilarQuestionRepository similar;
 
   Future<void> pumpApp(WidgetTester tester) async {
     tester.view
@@ -23,6 +26,7 @@ void main() {
           applications: applications,
           interviews: FakeInterviewRepository(interviews: [testInterview()]),
           repeated: repeated,
+          similar: similar,
         ),
       ),
     );
@@ -36,6 +40,7 @@ void main() {
     repeated = FakeRepeatedQuestionRepository(
       repeated: [testRepeatedCategory()],
     );
+    similar = FakeSimilarQuestionRepository(groups: [testSimilarGroup()]);
   });
 
   testWidgets('shell shows four tabs and the application list', (tester) async {
@@ -134,5 +139,47 @@ void main() {
     expect(find.byType(ApplicationDetailScreen), findsNothing);
     expect(find.byType(ApplicationCard), findsNWidgets(2));
     expect(applications.listCalls, hasLength(2));
+  });
+
+  testWidgets('re-selecting 반복 질문 refetches the visible view', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('반복 질문'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('비슷한 질문'));
+    await tester.pumpAndSettle();
+    expect(similar.groupsCalls, 1);
+
+    await tester.tap(find.text('반복 질문').last);
+    await tester.pumpAndSettle();
+    expect(similar.groupsCalls, 2);
+    expect(repeated.listCalls, hasLength(1));
+
+    // The segment survives a tab switch.
+    await tester.tap(find.text('지원 내역').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('반복 질문').last);
+    await tester.pumpAndSettle();
+    expect(find.text('트래픽이 갑자기 몰리면 어떻게 대응하나요?'), findsOneWidget);
+  });
+
+  testWidgets('설정 tab; licenses page is pushed without the NavigationBar', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('설정'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('준비 중이에요'), findsNothing);
+    expect(find.text('0.1.0 (3)'), findsOneWidget);
+
+    await tester.tap(find.text('오픈소스 라이선스'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensesScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 }

@@ -6,6 +6,7 @@ import '../../domain/models/interview.dart';
 import '../../domain/models/interview_context.dart';
 import '../../domain/models/question.dart';
 import '../../domain/models/repeated_question.dart';
+import '../../domain/models/similar_group.dart';
 import '../../domain/models/similar_question.dart';
 import '../../l10n/app_localizations.dart';
 import '../application_detail/view_models/application_detail_view_model.dart';
@@ -24,8 +25,12 @@ import '../question_form/view_models/question_form_view_model.dart';
 import '../question_form/widgets/question_form_screen.dart';
 import '../repeated_question_detail/view_models/repeated_question_detail_view_model.dart';
 import '../repeated_question_detail/widgets/repeated_question_detail_screen.dart';
+import '../settings/widgets/licenses_screen.dart';
+import '../similar_group_detail/view_models/similar_group_detail_view_model.dart';
+import '../similar_group_detail/widgets/similar_group_detail_screen.dart';
 
-/// Builds and pushes the screens that sit over the shell (05–10, 12),
+/// Builds and pushes the screens that sit over the shell (05–10, 12, the
+/// similar-question group detail and the licenses page),
 /// creating their view models from [dependencies].
 ///
 /// Detail screens use a regular page route; forms use full-screen dialog
@@ -347,6 +352,57 @@ class AppRoutes {
       ),
     );
     return changed ?? false;
+  }
+
+  /// Opens the similar-question group detail (`/similar-groups/:groupId`).
+  /// [group] (11's card) renders the summary before the members load.
+  /// Completes with `true` when something changed or the group was gone.
+  Future<bool> openSimilarGroup(
+    BuildContext context,
+    SimilarGroup group,
+  ) async {
+    final changed = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (context) => ViewModelScope<SimilarGroupDetailViewModel>(
+          create: () {
+            final viewModel = SimilarGroupDetailViewModel(
+              groupId: group.groupId,
+              repository: dependencies.similarQuestionRepository,
+              initialGroup: group,
+            );
+            viewModel.load.execute().ignore();
+            return viewModel;
+          },
+          builder: (context, viewModel) => SimilarGroupDetailScreen(
+            viewModel: viewModel,
+            // No pager and no group link in 09 (handoff 16 Interactions).
+            onOpenMember: (member) => openQuestion(
+              context,
+              questionId: member.question.questionId,
+              interviewContext: InterviewContext(
+                applicationId: member.question.applicationId,
+                interviewId: member.question.interviewId,
+                companyName: member.question.companyName,
+                round: member.question.round,
+                interviewedAt: member.question.interviewedAt,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return changed ?? false;
+  }
+
+  /// Opens the open-source licenses page (`/settings/licenses`, handoff 14
+  /// frame 9) over the shell. [appVersion] is "{version} ({build})" for
+  /// Flutter's license list, or `null` while unknown.
+  Future<void> openLicenses(BuildContext context, {String? appVersion}) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => LicensesScreen(appVersion: appVersion),
+      ),
+    );
   }
 
   MaterialPageRoute<FormOutcome<Interview>> _interviewFormRoute({

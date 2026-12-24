@@ -8,6 +8,8 @@ import '../application_list/widgets/application_list_screen.dart';
 import '../core/widgets/view_model_scope.dart';
 import '../repeated_questions/view_models/repeated_questions_view_model.dart';
 import '../repeated_questions/widgets/repeated_questions_screen.dart';
+import '../settings/view_models/settings_view_model.dart';
+import '../settings/widgets/settings_screen.dart';
 import 'app_routes.dart';
 import 'coming_soon_screen.dart';
 
@@ -35,6 +37,7 @@ class _AppShellState extends State<AppShell> {
   /// re-selected; loads lazily on the first visit.
   late final _repeatedQuestions = RepeatedQuestionsViewModel(
     repository: widget.dependencies.repeatedQuestionRepository,
+    similarRepository: widget.dependencies.similarQuestionRepository,
   );
 
   @override
@@ -44,9 +47,13 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectTab(int index) {
-    if (index == _repeatedTab &&
-        (index == _index || !_repeatedQuestions.started)) {
-      _repeatedQuestions.load.execute().ignore();
+    if (index == _repeatedTab) {
+      if (!_repeatedQuestions.started) {
+        _repeatedQuestions.load.execute().ignore();
+      } else if (index == _index) {
+        // Re-selecting the tab refetches the visible view.
+        _repeatedQuestions.refreshVisible().ignore();
+      }
     }
     setState(() => _index = index);
   }
@@ -86,15 +93,26 @@ class _AppShellState extends State<AppShell> {
                 averageRating: item.averageRating,
               ),
             ),
+            onOpenGroup: (group) => _routes.openSimilarGroup(context, group),
             onGoToApplications: () => _selectTab(0),
           ),
           ComingSoonScreen(
             title: l10n.navWeaknessNote,
             icon: Icons.flag_outlined,
           ),
-          ComingSoonScreen(
-            title: l10n.navSettings,
-            icon: Icons.settings_outlined,
+          ViewModelScope<SettingsViewModel>(
+            create: () {
+              final viewModel = SettingsViewModel(
+                appInfoRepository: widget.dependencies.appInfoRepository,
+              );
+              viewModel.load.execute().ignore();
+              return viewModel;
+            },
+            builder: (context, viewModel) => SettingsScreen(
+              viewModel: viewModel,
+              onOpenLicenses: (appVersion) =>
+                  _routes.openLicenses(context, appVersion: appVersion),
+            ),
           ),
         ],
       ),

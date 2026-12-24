@@ -60,4 +60,7 @@ abstract final class AppSizes {
 
   /// Width of 08's round number field (handoff 08 item 3.1).
   static const double roundFieldWidth = 120;
+
+  /// Key column of the licenses page's model cards (handoff 14 frame 9).
+  static const double licenseKeyColumn = 72;
 }

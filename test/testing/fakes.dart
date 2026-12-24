@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:interview_loop/config/dependencies.dart';
+import 'package:interview_loop/data/repositories/app_info/app_info_repository.dart';
 import 'package:interview_loop/data/repositories/application/application_repository.dart';
 import 'package:interview_loop/data/repositories/category/category_repository.dart';
 import 'package:interview_loop/data/repositories/interview/interview_repository.dart';
@@ -8,6 +9,7 @@ import 'package:interview_loop/data/repositories/question/question_repository.da
 import 'package:interview_loop/data/repositories/repeated_question/repeated_question_repository.dart';
 import 'package:interview_loop/data/repositories/similar_question/similar_question_repository.dart';
 import 'package:interview_loop/domain/models/app_exception.dart';
+import 'package:interview_loop/domain/models/app_version.dart';
 import 'package:interview_loop/domain/models/application.dart';
 import 'package:interview_loop/domain/models/application_input.dart';
 import 'package:interview_loop/domain/models/application_query.dart';
@@ -15,6 +17,7 @@ import 'package:interview_loop/domain/models/category.dart';
 import 'package:interview_loop/domain/models/interview.dart';
 import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
+import 'package:interview_loop/domain/models/similar_group.dart';
 import 'package:interview_loop/domain/models/similar_question.dart';
 import 'package:interview_loop/utils/result.dart';
 
@@ -594,12 +597,51 @@ class FakeRepeatedQuestionRepository implements RepeatedQuestionRepository {
 /// [SimilarQuestionRepository] answering from [byQuestion] (missing = READY
 /// with no items). Queue answers in [responses] to change them per call
 /// (e.g. PENDING then READY); the last one repeats.
+///
+/// Groups: [groups] for the list, [groupDetails] for the detail (missing =
+/// 404, like a stale group id).
 class FakeSimilarQuestionRepository implements SimilarQuestionRepository {
   FakeSimilarQuestionRepository({
     Map<int, SimilarQuestions>? byQuestion,
     List<Result<SimilarQuestions>>? responses,
+    this.groups = const [],
+    Map<int, SimilarGroupDetail>? groupDetails,
   }) : byQuestion = byQuestion ?? {},
-       responses = responses ?? [];
+       responses = responses ?? [],
+       groupDetails = groupDetails ?? {};
+
+  List<SimilarGroup> groups;
+  Map<int, SimilarGroupDetail> groupDetails;
+  Exception? groupsError;
+  Exception? groupDetailError;
+
+  /// When set, group calls wait for this before answering.
+  Completer<void>? groupsGate;
+
+  /// Number of `GET /similar-groups` requests.
+  int groupsCalls = 0;
+
+  /// Group id of every detail request, in order.
+  final groupDetailCalls = <int>[];
+
+  @override
+  Future<Result<List<SimilarGroup>>> getSimilarGroups() async {
+    groupsCalls++;
+    if (groupsGate case final gate?) await gate.future;
+    if (groupsError case final error?) return Result.error(error);
+    return Result.ok(groups);
+  }
+
+  @override
+  Future<Result<SimilarGroupDetail>> getSimilarGroup(int groupId) async {
+    groupDetailCalls.add(groupId);
+    if (groupsGate case final gate?) await gate.future;
+    if (groupDetailError case final error?) return Result.error(error);
+    final detail = groupDetails[groupId];
+    return detail == null
+        ? const Result.error(NotFoundException())
+        : Result.ok(detail);
+  }
 
   Map<int, SimilarQuestions> byQuestion;
 
@@ -625,6 +667,26 @@ class FakeSimilarQuestionRepository implements SimilarQuestionRepository {
   }
 }
 
+/// [AppInfoRepository] answering [version], or [error] when set.
+class FakeAppInfoRepository implements AppInfoRepository {
+  FakeAppInfoRepository({
+    this.version = const AppVersion(version: '0.1.0', buildNumber: '3'),
+  });
+
+  AppVersion version;
+  Exception? error;
+
+  /// When set, calls wait for this before answering.
+  Completer<void>? gate;
+
+  @override
+  Future<Result<AppVersion>> getAppVersion() async {
+    if (gate case final gate?) await gate.future;
+    if (error case final error?) return Result.error(error);
+    return Result.ok(version);
+  }
+}
+
 /// Dependencies over fakes; unspecified repositories are empty fakes.
 AppDependencies testDependencies({
   ApplicationRepository? applications,
@@ -633,6 +695,7 @@ AppDependencies testDependencies({
   CategoryRepository? categories,
   RepeatedQuestionRepository? repeated,
   SimilarQuestionRepository? similar,
+  AppInfoRepository? appInfo,
 }) => AppDependencies(
   applicationRepository: applications ?? FakeApplicationRepository(),
   interviewRepository: interviews ?? FakeInterviewRepository(),
@@ -640,4 +703,5 @@ AppDependencies testDependencies({
   categoryRepository: categories ?? FakeCategoryRepository(),
   repeatedQuestionRepository: repeated ?? FakeRepeatedQuestionRepository(),
   similarQuestionRepository: similar ?? FakeSimilarQuestionRepository(),
+  appInfoRepository: appInfo ?? FakeAppInfoRepository(),
 );

@@ -4,6 +4,7 @@ import 'package:interview_loop/domain/models/interview.dart';
 import 'package:interview_loop/domain/models/interview_context.dart';
 import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
+import 'package:interview_loop/domain/models/similar_group.dart';
 import 'package:interview_loop/domain/models/similar_question.dart';
 
 /// "Today" used across tests (decisions.md #20: 2026-12-15, Tuesday).
@@ -249,3 +250,57 @@ const pendingSimilar = SimilarQuestions(
   status: SimilarStatus.pending,
   items: [],
 );
+
+/// Builds a [SimilarGroup] (default: 4 companies, 5 questions, 직무 질문 ›
+/// 문제 해결 사례 plus one other category, average 2.6).
+SimilarGroup testSimilarGroup({
+  int groupId = 31,
+  String representativeContent = '트래픽이 갑자기 몰리면 어떻게 대응하나요?',
+  List<GroupCategory> categories = const [
+    GroupCategory(questionType: QuestionType.job, categoryName: '문제 해결 사례'),
+    GroupCategory(questionType: QuestionType.job, categoryName: '전문 지식'),
+  ],
+  int questionCount = 5,
+  int companyCount = 4,
+  double? averageRating = 2.6,
+  DateTime? lastAskedAt,
+}) {
+  return SimilarGroup(
+    groupId: groupId,
+    representativeContent: representativeContent,
+    categories: categories,
+    questionCount: questionCount,
+    companyCount: companyCount,
+    averageRating: averageRating == null ? null : AverageRating(averageRating),
+    lastAskedAt: lastAskedAt ?? DateTime(2026, 12, 18, 10),
+  );
+}
+
+/// Builds a [SimilarGroupMember] (12's item plus a category).
+SimilarGroupMember testGroupMember({
+  int questionId = 21,
+  String companyName = '파랑물류테크',
+  String position = '백엔드 개발자',
+  String content = '주문이 몰리는 시간대에 서버가 버티지 못하면 어떻게 하실 건가요?',
+  String? answer = '큐를 두고 주문을 비동기로 처리하겠다고 답했습니다.',
+  int rating = 3,
+  QuestionType questionType = QuestionType.job,
+  String categoryName = '문제 해결 사례',
+  DateTime? interviewedAt,
+}) {
+  return SimilarGroupMember(
+    question: testCategoryQuestion(
+      questionId: questionId,
+      applicationId: 3,
+      interviewId: 4,
+      companyName: companyName,
+      position: position,
+      content: content,
+      answer: answer,
+      rating: rating,
+      interviewedAt: interviewedAt ?? DateTime(2026, 12, 18, 10),
+    ),
+    questionType: questionType,
+    categoryName: categoryName,
+  );
+}

@@ -28,14 +28,16 @@ void main() {
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     goToApplications = 0;
+    final similar = FakeSimilarQuestionRepository();
     viewModel = RepeatedQuestionsViewModel(
       repository: repository,
+      similarRepository: similar,
       clock: () => DateTime(2026, 12, 17),
     );
     addTearDown(viewModel.dispose);
     viewModel.load.execute().ignore();
     final routes = AppRoutes(
-      dependencies: testDependencies(repeated: repository),
+      dependencies: testDependencies(repeated: repository, similar: similar),
     );
     await tester.pumpWidget(
       testApp(
@@ -48,6 +50,7 @@ void main() {
               categoryName: item.categoryName,
               questionType: item.questionType,
             ),
+            onOpenGroup: (group) => routes.openSimilarGroup(context, group),
             onGoToApplications: () => goToApplications++,
           ),
         ),

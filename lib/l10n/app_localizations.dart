@@ -2073,6 +2073,203 @@ abstract class AppLocalizations {
   /// **'회사 2곳 이상에서 나온 카테고리만 보여요'**
   String get singleCompanyHiddenAnnouncement;
 
+  /// Semantics label of 11's SegmentedButton (handoff 16 B)
+  ///
+  /// In ko, this message translates to:
+  /// **'모아보기 기준'**
+  String get repeatedViewSegmentsLabel;
+
+  /// No description provided for @repeatedViewCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리별'**
+  String get repeatedViewCategory;
+
+  /// No description provided for @repeatedViewSimilar.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문'**
+  String get repeatedViewSimilar;
+
+  /// No description provided for @similarGroupsIntroMulti.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 2곳 이상에서 받은 비슷한 질문 · {count}개 묶음'**
+  String similarGroupsIntroMulti(int count);
+
+  /// No description provided for @similarGroupsIntroEverything.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록한 질문의 비슷한 질문 묶음 · {count}개'**
+  String similarGroupsIntroEverything(int count);
+
+  /// No description provided for @similarGroupsNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장이 비슷한 질문끼리 묶은 후보예요. 다른 질문이 섞여 있을 수 있어요.'**
+  String get similarGroupsNotice;
+
+  /// No description provided for @hiddenSingleCompanyGroupCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 1곳에서만 나온 묶음 {count}개 숨김'**
+  String hiddenSingleCompanyGroupCount(int count);
+
+  /// No description provided for @sectionMultiCompanyGroups.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 2곳 이상에서 나온 묶음'**
+  String get sectionMultiCompanyGroups;
+
+  /// No description provided for @sectionSingleCompanyGroups.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 1곳에서만 나온 묶음'**
+  String get sectionSingleCompanyGroups;
+
+  /// No description provided for @singleCompanyGroupsShownAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 1곳에서만 나온 묶음 {count}개를 함께 보여요'**
+  String singleCompanyGroupsShownAnnouncement(int count);
+
+  /// No description provided for @singleCompanyGroupsHiddenAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'회사 2곳 이상에서 나온 묶음만 보여요'**
+  String get singleCompanyGroupsHiddenAnnouncement;
+
+  /// No description provided for @similarGroupsEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 비슷한 질문 묶음이 없어요'**
+  String get similarGroupsEmptyTitle;
+
+  /// No description provided for @similarGroupsEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'여러 회사에서 문장이 비슷한 질문을 받으면 여기에 묶여요. 방금 기록한 질문은 반영되기까지 잠시 걸릴 수 있어요.'**
+  String get similarGroupsEmptyBody;
+
+  /// No description provided for @showByCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리별로 보기'**
+  String get showByCategory;
+
+  /// 11's 'nothing at 2+ companies' pattern with 묶음 wording; the handoff gives no exact copy
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 여러 회사에서 나온 묶음이 없어요'**
+  String get similarGroupsNoMultiTitle;
+
+  /// No description provided for @similarGroupsNoMultiBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금까지 묶인 질문은 모두 회사 1곳에서만 나왔어요. 다른 회사 면접에서도 비슷한 질문을 받으면 여기에 모여요.'**
+  String get similarGroupsNoMultiBody;
+
+  /// No description provided for @similarGroupsLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 묶음을 불러오는 중'**
+  String get similarGroupsLoadingSemantics;
+
+  /// No description provided for @groupCategoryMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'{path} 외 {count}개'**
+  String groupCategoryMore(String path, int count);
+
+  /// No description provided for @similarGroupSemanticsPrefix.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 묶음 후보'**
+  String get similarGroupSemanticsPrefix;
+
+  /// No description provided for @similarGroupSemanticsStats.
+  ///
+  /// In ko, this message translates to:
+  /// **'{companies}개 회사에서 질문 {questions}개'**
+  String similarGroupSemanticsStats(int companies, int questions);
+
+  /// No description provided for @similarGroupSemanticsRating.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 평가 평균 {average}점, {label}'**
+  String similarGroupSemanticsRating(String average, String label);
+
+  /// No description provided for @similarGroupSemanticsRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 {date}'**
+  String similarGroupSemanticsRecent(String date);
+
+  /// No description provided for @similarGroupTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 묶음'**
+  String get similarGroupTitle;
+
+  /// No description provided for @similarGroupMembersSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶인 질문 · 최근 면접 순'**
+  String get similarGroupMembersSection;
+
+  /// No description provided for @similarGroupEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 묶음에 남은 질문이 없어요'**
+  String get similarGroupEmptyTitle;
+
+  /// No description provided for @similarGroupEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문이 삭제되었거나 묶음이 다시 계산되었어요.'**
+  String get similarGroupEmptyBody;
+
+  /// No description provided for @similarGroupNotFoundTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶음을 찾을 수 없어요'**
+  String get similarGroupNotFoundTitle;
+
+  /// No description provided for @similarGroupNotFoundBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 계산되어 바뀌었을 수 있어요.'**
+  String get similarGroupNotFoundBody;
+
+  /// No description provided for @similarGroupSummaryStats.
+  ///
+  /// In ko, this message translates to:
+  /// **'{companies}개 회사, 질문 {questions}개'**
+  String similarGroupSummaryStats(int companies, int questions);
+
+  /// No description provided for @similarGroupSummaryRating.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 평가 평균 {average}점 {label}'**
+  String similarGroupSummaryRating(String average, String label);
+
+  /// No description provided for @groupMemberSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{company}, {position}, {round}차 면접, {date}. 질문: {content}. {type}, {category}. 자기 평가 {rating}점, {label}. 답변: {answer}.'**
+  String groupMemberSemantics(
+    String company,
+    String position,
+    int round,
+    String date,
+    String content,
+    String type,
+    String category,
+    int rating,
+    String label,
+    String answer,
+  );
+
   /// No description provided for @manageCategories.
   ///
   /// In ko, this message translates to:
@@ -2402,6 +2599,138 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'면접 후기는 2000자 이하로 입력하세요.'**
   String get reviewTooLong;
+
+  /// No description provided for @settingsInfoSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'정보'**
+  String get settingsInfoSection;
+
+  /// No description provided for @openSourceLicenses.
+  ///
+  /// In ko, this message translates to:
+  /// **'오픈소스 라이선스'**
+  String get openSourceLicenses;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 버전'**
+  String get appVersion;
+
+  /// No description provided for @appVersionValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'{version} ({build})'**
+  String appVersionValue(String version, String build);
+
+  /// No description provided for @appVersionSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 버전 {version}, 빌드 {build}'**
+  String appVersionSemantics(String version, String build);
+
+  /// No description provided for @licensesServerModelsSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버에서 사용하는 모델'**
+  String get licensesServerModelsSection;
+
+  /// No description provided for @licensesServerModelsBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 후보를 찾을 때 서버에서 사용해요. 앱에는 포함되어 있지 않아요.'**
+  String get licensesServerModelsBody;
+
+  /// No description provided for @licenseAuthorKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'만든 이'**
+  String get licenseAuthorKey;
+
+  /// No description provided for @licenseLicenseKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'라이선스'**
+  String get licenseLicenseKey;
+
+  /// No description provided for @licenseChangesKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'변경 사항'**
+  String get licenseChangesKey;
+
+  /// No description provided for @licenseRelationKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'관계'**
+  String get licenseRelationKey;
+
+  /// Only in the LicenseRegistry notice (the card links to the source instead)
+  ///
+  /// In ko, this message translates to:
+  /// **'출처'**
+  String get licenseSourceKey;
+
+  /// No description provided for @koSrobertaChanges.
+  ///
+  /// In ko, this message translates to:
+  /// **'ONNX 형식으로 변환하고 int8로 양자화해 사용'**
+  String get koSrobertaChanges;
+
+  /// No description provided for @klueRobertaAuthor.
+  ///
+  /// In ko, this message translates to:
+  /// **'KLUE Benchmark (Park 외, 2021)'**
+  String get klueRobertaAuthor;
+
+  /// No description provided for @klueRobertaRelation.
+  ///
+  /// In ko, this message translates to:
+  /// **'ko-sroberta-multitask의 기반 모델'**
+  String get klueRobertaRelation;
+
+  /// No description provided for @viewModelPage.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델 페이지 보기'**
+  String get viewModelPage;
+
+  /// No description provided for @viewModelPageSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{model} 모델 페이지 보기'**
+  String viewModelPageSemantics(String model);
+
+  /// No description provided for @ccBySaFullText.
+  ///
+  /// In ko, this message translates to:
+  /// **'CC BY-SA 4.0 라이선스 전문'**
+  String get ccBySaFullText;
+
+  /// No description provided for @externalBrowserHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'외부 브라우저에서 열려요'**
+  String get externalBrowserHint;
+
+  /// No description provided for @bundledOpenSource.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱에 포함된 오픈소스'**
+  String get bundledOpenSource;
+
+  /// No description provided for @bundledOpenSourceBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'Flutter 패키지, Pretendard 글꼴, Material Icons'**
+  String get bundledOpenSourceBody;
+
+  /// Licenses page link failure (handoff 14); 05 keeps its own copy
+  ///
+  /// In ko, this message translates to:
+  /// **'링크를 열지 못했어요'**
+  String get linkOpenFailedShort;
 }
 
 class _AppLocalizationsDelegate

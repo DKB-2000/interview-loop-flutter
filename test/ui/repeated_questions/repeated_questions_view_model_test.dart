@@ -10,10 +10,12 @@ import '../../testing/models.dart';
 
 void main() {
   late FakeRepeatedQuestionRepository repository;
+  late FakeSimilarQuestionRepository similar;
 
   RepeatedQuestionsViewModel create() {
     final viewModel = RepeatedQuestionsViewModel(
       repository: repository,
+      similarRepository: similar,
       clock: testClock,
     );
     addTearDown(viewModel.dispose);
@@ -21,6 +23,13 @@ void main() {
   }
 
   setUp(() {
+    similar = FakeSimilarQuestionRepository(
+      groups: [
+        testSimilarGroup(),
+        testSimilarGroup(groupId: 32, companyCount: 1, questionCount: 2),
+        testSimilarGroup(groupId: 33, companyCount: 2),
+      ],
+    );
     repository = FakeRepeatedQuestionRepository(
       repeated: [
         testRepeatedCategory(),
@@ -149,6 +158,102 @@ void main() {
       final viewModel = create();
 
       expect(viewModel.showSingleCompany, isFalse);
+    });
+  });
+
+  group('similar view (handoff 16 B)', () {
+    test('defaults to 카테고리별 and does not load groups', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+
+      expect(viewModel.view, RepeatedView.category);
+      expect(viewModel.groupsStarted, isFalse);
+      expect(similar.groupsCalls, 0);
+    });
+
+    test('first switch loads groups; later switches use the cache', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+
+      viewModel.selectView(RepeatedView.similar);
+      expect(viewModel.loadGroups.running, isTrue);
+      await pumpEventQueue();
+
+      expect(similar.groupsCalls, 1);
+      expect(viewModel.groupsLoaded, isTrue);
+      expect(viewModel.groups.map((g) => g.groupId), [31, 32, 33]);
+
+      viewModel
+        ..selectView(RepeatedView.category)
+        ..selectView(RepeatedView.similar);
+      await pumpEventQueue();
+      expect(similar.groupsCalls, 1);
+      expect(repository.listCalls, hasLength(1));
+    });
+
+    test('splits by companyCount with the shared switch', () async {
+      final viewModel = create();
+      viewModel.selectView(RepeatedView.similar);
+      await pumpEventQueue();
+
+      expect(viewModel.multiCompanyGroups.map((g) => g.groupId), [31, 33]);
+      expect(viewModel.singleCompanyGroups.map((g) => g.groupId), [32]);
+      expect(viewModel.visibleGroups.map((g) => g.groupId), [31, 33]);
+      expect(viewModel.hiddenGroupCount, 1);
+
+      viewModel.setShowSingleCompany(true);
+
+      expect(viewModel.visibleGroups.map((g) => g.groupId), [31, 33, 32]);
+      expect(viewModel.hiddenGroupCount, 0);
+      expect(similar.groupsCalls, 1);
+    });
+
+    test('refreshVisible refetches only the visible view', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+      viewModel.selectView(RepeatedView.similar);
+      await pumpEventQueue();
+
+      await viewModel.refreshVisible();
+      expect(similar.groupsCalls, 2);
+      expect(repository.listCalls, hasLength(1));
+
+      viewModel.selectView(RepeatedView.category);
+      await viewModel.refreshVisible();
+      expect(similar.groupsCalls, 2);
+      expect(repository.listCalls, hasLength(2));
+    });
+
+    test('refreshAfterChange refetches groups only once started', () async {
+      final viewModel = create();
+      await viewModel.load.execute();
+
+      await viewModel.refreshAfterChange();
+      expect(similar.groupsCalls, 0);
+      expect(repository.listCalls, hasLength(2));
+
+      viewModel.selectView(RepeatedView.similar);
+      await pumpEventQueue();
+      await viewModel.refreshAfterChange();
+      expect(similar.groupsCalls, 2);
+      expect(repository.listCalls, hasLength(3));
+    });
+
+    test('error keeps the last groups; empty is isGroupsEmpty', () async {
+      final viewModel = create();
+      viewModel.selectView(RepeatedView.similar);
+      await pumpEventQueue();
+
+      similar.groupsError = const NetworkException();
+      await viewModel.loadGroups.execute();
+      expect(viewModel.loadGroups.error, isTrue);
+      expect(viewModel.groups, hasLength(3));
+
+      similar
+        ..groupsError = null
+        ..groups = [];
+      await viewModel.loadGroups.execute();
+      expect(viewModel.isGroupsEmpty, isTrue);
     });
   });
 }

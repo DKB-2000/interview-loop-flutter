@@ -1,5 +1,7 @@
 import 'package:http/http.dart' as http;
 
+import '../data/repositories/app_info/app_info_repository.dart';
+import '../data/repositories/app_info/app_info_repository_platform.dart';
 import '../data/repositories/application/application_repository.dart';
 import '../data/repositories/application/application_repository_remote.dart';
 import '../data/repositories/category/category_repository.dart';
@@ -26,6 +28,7 @@ class AppDependencies {
     required this.categoryRepository,
     required this.repeatedQuestionRepository,
     required this.similarQuestionRepository,
+    required this.appInfoRepository,
   });
 
   /// Repositories backed by the REST API at [baseUrl].
@@ -42,6 +45,7 @@ class AppDependencies {
       similarQuestionRepository: SimilarQuestionRepositoryRemote(
         apiClient: apiClient,
       ),
+      appInfoRepository: AppInfoRepositoryPlatform(),
     );
   }
 
@@ -51,4 +55,5 @@ class AppDependencies {
   final CategoryRepository categoryRepository;
   final RepeatedQuestionRepository repeatedQuestionRepository;
   final SimilarQuestionRepository similarQuestionRepository;
+  final AppInfoRepository appInfoRepository;
 }
