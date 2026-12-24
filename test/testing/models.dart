@@ -4,6 +4,7 @@ import 'package:interview_loop/domain/models/interview.dart';
 import 'package:interview_loop/domain/models/interview_context.dart';
 import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
+import 'package:interview_loop/domain/models/similar_question.dart';
 
 /// "Today" used across tests (decisions.md #20: 2026-12-15, Tuesday).
 final testToday = DateTime(2026, 12, 15, 9);
@@ -208,3 +209,43 @@ CategoryQuestion testCategoryQuestion({
     position: position,
   );
 }
+
+/// Builds a [SimilarQuestion] (default: 파랑물류테크 1차, 직무 질문 › 문제
+/// 해결 사례, rating 3).
+SimilarQuestion testSimilarQuestion({
+  int questionId = 21,
+  String content = '주문이 몰리는 시간대에 서버가 버티지 못하면 어떻게 하실 건가요?',
+  int rating = 3,
+  QuestionType questionType = QuestionType.job,
+  String categoryName = '문제 해결 사례',
+  int interviewId = 4,
+  int round = 1,
+  DateTime? interviewedAt,
+  int applicationId = 3,
+  String companyName = '파랑물류테크',
+  String position = '백엔드 개발자',
+}) {
+  return SimilarQuestion(
+    questionId: questionId,
+    content: content,
+    rating: rating,
+    questionType: questionType,
+    categoryName: categoryName,
+    interviewId: interviewId,
+    round: round,
+    interviewedAt: interviewedAt ?? DateTime(2026, 12, 18, 10),
+    applicationId: applicationId,
+    companyName: companyName,
+    position: position,
+  );
+}
+
+/// READY with [items].
+SimilarQuestions readySimilar(List<SimilarQuestion> items) =>
+    SimilarQuestions(status: SimilarStatus.ready, items: items);
+
+/// PENDING (no items).
+const pendingSimilar = SimilarQuestions(
+  status: SimilarStatus.pending,
+  items: [],
+);

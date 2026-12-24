@@ -2,30 +2,40 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/question/question_repository.dart';
 import '../../../data/repositories/repeated_question/repeated_question_repository.dart';
+import '../../../data/repositories/similar_question/similar_question_repository.dart';
 import '../../../domain/models/app_exception.dart';
 import '../../../domain/models/interview_context.dart';
 import '../../../domain/models/question.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
+import 'similar_questions_view_model.dart';
 
 /// View model for screen 09 (질문 기록 상세).
 ///
 /// Opened from 07 with the interview's [sequence] (pager over one interview)
 /// or from 12 with [fromCategoryId] (no pager, no link card for that
-/// category).
+/// category). Candidates opened from the "비슷한 질문 후보" section have
+/// neither (no pager, link card shown normally).
 class QuestionDetailViewModel extends ChangeNotifier {
   QuestionDetailViewModel({
     required int questionId,
     required this.interviewContext,
     required this._questionRepository,
     required this._repeatedQuestionRepository,
+    required SimilarQuestionRepository similarQuestionRepository,
+    Duration similarAutoRetryDelay =
+        SimilarQuestionsViewModel.defaultAutoRetryDelay,
     List<Question> sequence = const [],
     Question? preloaded,
     this.fromCategoryId,
   }) : _questionId = questionId,
        _sequence = [...sequence],
        _question =
-           preloaded ?? sequence.where((q) => q.id == questionId).firstOrNull {
+           preloaded ?? sequence.where((q) => q.id == questionId).firstOrNull,
+       similar = SimilarQuestionsViewModel(
+         repository: similarQuestionRepository,
+         autoRetryDelay: similarAutoRetryDelay,
+       ) {
     load = Command0(_load);
     delete = Command0(_delete);
   }
@@ -38,6 +48,10 @@ class QuestionDetailViewModel extends ChangeNotifier {
 
   /// Set when opened from 12 for this category.
   final int? fromCategoryId;
+
+  /// The "비슷한 질문 후보" section, loaded after the question in parallel
+  /// with the link count.
+  final SimilarQuestionsViewModel similar;
 
   /// Fetches the current question. With preloaded data it refreshes
   /// silently.
@@ -90,9 +104,13 @@ class QuestionDetailViewModel extends ChangeNotifier {
     return count == null || count == 0 ? null : count;
   }
 
-  /// First open: fetch (or refresh) the question, then the link count.
+  /// First open: fetch (or refresh) the question, then the link count and
+  /// the similar candidates.
   Future<void> start() async {
-    if (_question != null) _fetchLinkCount().ignore();
+    if (_question != null) {
+      _fetchLinkCount().ignore();
+      similar.load(_questionId).ignore();
+    }
     await load.execute();
   }
 
@@ -108,24 +126,31 @@ class QuestionDetailViewModel extends ChangeNotifier {
     _notFound = false;
     _notify();
     _fetchLinkCount().ignore();
+    similar.load(target.id).ignore();
     load.execute().ignore();
   }
 
-  /// Shows a question saved by form 10.
+  /// Shows a question saved by form 10. A content edit refetches the
+  /// similar section (the server recomputes the vector, so it may answer
+  /// `PENDING`).
   void applyEdited(Question question) {
     if (question.id != _questionId) return;
     final categoryChanged = question.categoryId != _question?.categoryId;
+    final contentChanged = question.content != _question?.content;
     _setQuestion(question);
     _changed = true;
     _notify();
     if (categoryChanged) _fetchLinkCount().ignore();
+    if (contentChanged) similar.load(question.id).ignore();
   }
 
-  /// Something changed deeper in the stack (09 opened from 12): refresh.
+  /// Something changed deeper in the stack (09 opened from 12 or from a
+  /// similar candidate): refresh, keeping the section's content until the
+  /// new answer arrives.
   Future<void> refreshAfterChange() async {
     _changed = true;
     await load.execute();
-    await _fetchLinkCount();
+    await Future.wait([_fetchLinkCount(), similar.refresh()]);
   }
 
   void _setQuestion(Question question) {
@@ -147,6 +172,7 @@ class QuestionDetailViewModel extends ChangeNotifier {
         if (!hadQuestion || previousCategory != value.categoryId) {
           _fetchLinkCount().ignore();
         }
+        if (!hadQuestion) similar.load(id).ignore();
       case Error(error: NotFoundException()):
         _notFound = true;
         _changed = true;
@@ -208,6 +234,7 @@ class QuestionDetailViewModel extends ChangeNotifier {
     _disposed = true;
     load.dispose();
     delete.dispose();
+    similar.dispose();
     super.dispose();
   }
 }

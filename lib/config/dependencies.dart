@@ -10,6 +10,8 @@ import '../data/repositories/question/question_repository.dart';
 import '../data/repositories/question/question_repository_remote.dart';
 import '../data/repositories/repeated_question/repeated_question_repository.dart';
 import '../data/repositories/repeated_question/repeated_question_repository_remote.dart';
+import '../data/repositories/similar_question/similar_question_repository.dart';
+import '../data/repositories/similar_question/similar_question_repository_remote.dart';
 import '../data/services/api/api_client.dart';
 import 'app_config.dart';
 
@@ -23,6 +25,7 @@ class AppDependencies {
     required this.questionRepository,
     required this.categoryRepository,
     required this.repeatedQuestionRepository,
+    required this.similarQuestionRepository,
   });
 
   /// Repositories backed by the REST API at [baseUrl].
@@ -36,6 +39,9 @@ class AppDependencies {
       repeatedQuestionRepository: RepeatedQuestionRepositoryRemote(
         apiClient: apiClient,
       ),
+      similarQuestionRepository: SimilarQuestionRepositoryRemote(
+        apiClient: apiClient,
+      ),
     );
   }
 
@@ -44,4 +50,5 @@ class AppDependencies {
   final QuestionRepository questionRepository;
   final CategoryRepository categoryRepository;
   final RepeatedQuestionRepository repeatedQuestionRepository;
+  final SimilarQuestionRepository similarQuestionRepository;
 }

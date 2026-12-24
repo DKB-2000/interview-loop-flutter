@@ -1379,6 +1379,111 @@ abstract class AppLocalizations {
   /// **'자세히 보기'**
   String get categoryLinkSemanticsSuffix;
 
+  /// Header of 09's similar-question section (handoff 16 A). Candidates, never '같은 질문' or 'AI'
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 후보'**
+  String get similarSectionTitle;
+
+  /// No description provided for @similarCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개'**
+  String similarCount(int count);
+
+  /// No description provided for @similarCaption.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장이 비슷한 다른 질문이에요. 같은 질문이 아닐 수도 있어요.'**
+  String get similarCaption;
+
+  /// Secondary part of a candidate's head line, after the company name
+  ///
+  /// In ko, this message translates to:
+  /// **' · {round}차 면접 · {date}'**
+  String similarHeadDetail(int round, String date);
+
+  /// No description provided for @similarCardSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 후보. {company}, {round}차 면접, {date}. {content}. {type}, {category}. 자기 평가 {rating}점, {label}.'**
+  String similarCardSemantics(
+    String company,
+    int round,
+    String date,
+    String content,
+    String type,
+    String category,
+    int rating,
+    String label,
+  );
+
+  /// No description provided for @similarShowMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'후보 {count}개 더 보기'**
+  String similarShowMore(int count);
+
+  /// No description provided for @similarShowLess.
+  ///
+  /// In ko, this message translates to:
+  /// **'접기'**
+  String get similarShowLess;
+
+  /// No description provided for @similarExpandedAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'후보 {count}개를 모두 보여요'**
+  String similarExpandedAnnouncement(int count);
+
+  /// No description provided for @similarLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문 후보를 불러오는 중'**
+  String get similarLoadingSemantics;
+
+  /// No description provided for @similarPendingTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'비슷한 질문을 찾고 있어요'**
+  String get similarPendingTitle;
+
+  /// No description provided for @similarPendingBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'방금 저장한 질문은 후보가 나오기까지 잠시 걸릴 수 있어요.'**
+  String get similarPendingBody;
+
+  /// No description provided for @similarRecheck.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 확인'**
+  String get similarRecheck;
+
+  /// No description provided for @similarEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 비슷한 질문 후보가 없어요'**
+  String get similarEmptyTitle;
+
+  /// No description provided for @similarEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 면접에서 문장이 비슷한 질문을 기록하면 여기에 보여요.'**
+  String get similarEmptyBody;
+
+  /// No description provided for @similarErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'후보를 불러오지 못했어요'**
+  String get similarErrorTitle;
+
+  /// No description provided for @similarErrorBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 기록은 그대로 있어요.'**
+  String get similarErrorBody;
+
   /// No description provided for @previousQuestion.
   ///
   /// In ko, this message translates to:

@@ -12,6 +12,7 @@ import 'models/page_response_api_model.dart';
 import 'models/problem_detail_api_model.dart';
 import 'models/question_api_model.dart';
 import 'models/repeated_question_api_model.dart';
+import 'models/similar_question_api_model.dart';
 
 /// Stateless HTTP wrapper for the interview-loop REST API.
 ///
@@ -261,6 +262,19 @@ class ApiClient {
     return _send<void>(
       () => _httpClient.delete(_uri('/questions/$id'), headers: _jsonHeaders),
       null,
+    );
+  }
+
+  /// `GET /questions/{id}/similar`: up to 10 candidates, best first, with
+  /// `PENDING` while the question's vector is not computed. 404 for an
+  /// unknown question.
+  Future<Result<SimilarQuestionsApiModel>> getSimilarQuestions(int id) {
+    return _send(
+      () => _httpClient.get(
+        _uri('/questions/$id/similar'),
+        headers: _jsonHeaders,
+      ),
+      (json) => SimilarQuestionsApiModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

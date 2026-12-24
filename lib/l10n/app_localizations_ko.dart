@@ -758,6 +758,73 @@ class AppLocalizationsKo extends AppLocalizations {
   String get categoryLinkSemanticsSuffix => '자세히 보기';
 
   @override
+  String get similarSectionTitle => '비슷한 질문 후보';
+
+  @override
+  String similarCount(int count) {
+    return '$count개';
+  }
+
+  @override
+  String get similarCaption => '문장이 비슷한 다른 질문이에요. 같은 질문이 아닐 수도 있어요.';
+
+  @override
+  String similarHeadDetail(int round, String date) {
+    return ' · $round차 면접 · $date';
+  }
+
+  @override
+  String similarCardSemantics(
+    String company,
+    int round,
+    String date,
+    String content,
+    String type,
+    String category,
+    int rating,
+    String label,
+  ) {
+    return '비슷한 질문 후보. $company, $round차 면접, $date. $content. $type, $category. 자기 평가 $rating점, $label.';
+  }
+
+  @override
+  String similarShowMore(int count) {
+    return '후보 $count개 더 보기';
+  }
+
+  @override
+  String get similarShowLess => '접기';
+
+  @override
+  String similarExpandedAnnouncement(int count) {
+    return '후보 $count개를 모두 보여요';
+  }
+
+  @override
+  String get similarLoadingSemantics => '비슷한 질문 후보를 불러오는 중';
+
+  @override
+  String get similarPendingTitle => '비슷한 질문을 찾고 있어요';
+
+  @override
+  String get similarPendingBody => '방금 저장한 질문은 후보가 나오기까지 잠시 걸릴 수 있어요.';
+
+  @override
+  String get similarRecheck => '다시 확인';
+
+  @override
+  String get similarEmptyTitle => '아직 비슷한 질문 후보가 없어요';
+
+  @override
+  String get similarEmptyBody => '다른 면접에서 문장이 비슷한 질문을 기록하면 여기에 보여요.';
+
+  @override
+  String get similarErrorTitle => '후보를 불러오지 못했어요';
+
+  @override
+  String get similarErrorBody => '질문 기록은 그대로 있어요.';
+
+  @override
   String get previousQuestion => '이전 질문';
 
   @override

@@ -4,7 +4,8 @@ import '../theme/dimens.dart';
 
 /// A whole-card tap target (`Card.filled` on surfaceContainerLow, radius
 /// medium) announced as one button with [semanticsLabel]. Optional
-/// [trailing] (e.g. a chevron) is decorative.
+/// [trailing] (e.g. a chevron) is decorative. [verticalPadding] is `lg` by
+/// default; compact cards (09's similar candidates) use `md`.
 class TappableCard extends StatelessWidget {
   const TappableCard({
     super.key,
@@ -12,12 +13,14 @@ class TappableCard extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.trailing,
+    this.verticalPadding = AppSpacing.lg,
   });
 
   final String semanticsLabel;
   final VoidCallback onTap;
   final Widget child;
   final Widget? trailing;
+  final double verticalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -40,8 +43,8 @@ class TappableCard extends StatelessWidget {
           child: Padding(
             padding: EdgeInsetsDirectional.only(
               start: AppSpacing.lg,
-              top: AppSpacing.lg,
-              bottom: AppSpacing.lg,
+              top: verticalPadding,
+              bottom: verticalPadding,
               end: trailing == null ? AppSpacing.lg : AppSpacing.sm,
             ),
             child: trailing == null

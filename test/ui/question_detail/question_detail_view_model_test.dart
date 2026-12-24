@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:interview_loop/domain/models/app_exception.dart';
 import 'package:interview_loop/ui/question_detail/view_models/question_detail_view_model.dart';
+import 'package:interview_loop/ui/question_detail/view_models/similar_questions_view_model.dart';
 
 import '../../testing/fakes.dart';
 import '../../testing/models.dart';
@@ -8,6 +9,7 @@ import '../../testing/models.dart';
 void main() {
   late FakeQuestionRepository questions;
   late FakeRepeatedQuestionRepository repeated;
+  late FakeSimilarQuestionRepository similar;
 
   final sequence = [
     testQuestion(id: 1, rating: 4),
@@ -25,6 +27,7 @@ void main() {
       interviewContext: testInterviewContext(),
       questionRepository: questions,
       repeatedQuestionRepository: repeated,
+      similarQuestionRepository: similar,
       sequence: withSequence ? sequence : const [],
       fromCategoryId: fromCategoryId,
     );
@@ -33,6 +36,7 @@ void main() {
   }
 
   setUp(() {
+    similar = FakeSimilarQuestionRepository();
     questions = FakeQuestionRepository(questions: sequence);
     repeated = FakeRepeatedQuestionRepository(
       byCategory: {
@@ -136,5 +140,88 @@ void main() {
 
     expect(viewModel.question?.content, '수정된 질문');
     expect(viewModel.changed, isTrue);
+  });
+
+  group('similar section', () {
+    test('loads with the preloaded question, in parallel with the link '
+        'card', () async {
+      final viewModel = create();
+
+      await viewModel.start();
+      await pumpEventQueue();
+
+      expect(similar.calls, [2]);
+      expect(viewModel.similar.status, SimilarSectionStatus.ready);
+    });
+
+    test('without preloaded data: loads after the question; not at all '
+        'when it is gone', () async {
+      final from12 = create(withSequence: false, fromCategoryId: 11);
+      await from12.start();
+      await pumpEventQueue();
+      expect(similar.calls, [2]);
+
+      final missing = create(questionId: 42, withSequence: false);
+      await missing.start();
+      await pumpEventQueue();
+      expect(similar.calls, [2]);
+    });
+
+    test('pager resets the section for the new question', () async {
+      similar.byQuestion = {
+        2: readySimilar([testSimilarQuestion(questionId: 50)]),
+        3: readySimilar([testSimilarQuestion(questionId: 60)]),
+      };
+      final viewModel = create();
+      await viewModel.start();
+      await pumpEventQueue();
+
+      viewModel.showNext();
+      expect(viewModel.similar.status, SimilarSectionStatus.loading);
+      await pumpEventQueue();
+
+      expect(similar.calls, [2, 3]);
+      expect(viewModel.similar.items.single.questionId, 60);
+    });
+
+    test('a content edit refetches; a rating-only edit does not', () async {
+      final viewModel = create();
+      await viewModel.start();
+      await pumpEventQueue();
+
+      viewModel.applyEdited(testQuestion(id: 2, rating: 5));
+      await pumpEventQueue();
+      expect(similar.calls, [2]);
+
+      similar.byQuestion = {2: pendingSimilar};
+      viewModel.applyEdited(testQuestion(id: 2, content: '수정된 질문'));
+      expect(viewModel.similar.status, SimilarSectionStatus.loading);
+      await pumpEventQueue();
+      expect(similar.calls, [2, 2]);
+      expect(viewModel.similar.status, SimilarSectionStatus.pending);
+    });
+
+    test('a section failure does not affect the question', () async {
+      similar.error = const NetworkException();
+      final viewModel = create();
+
+      await viewModel.start();
+      await pumpEventQueue();
+
+      expect(viewModel.similar.status, SimilarSectionStatus.error);
+      expect(viewModel.question?.id, 2);
+      expect(viewModel.load.error, isFalse);
+      expect(viewModel.linkCount, 2);
+    });
+
+    test('refreshAfterChange refetches the section', () async {
+      final viewModel = create();
+      await viewModel.start();
+      await pumpEventQueue();
+
+      await viewModel.refreshAfterChange();
+
+      expect(similar.calls, [2, 2]);
+    });
   });
 }

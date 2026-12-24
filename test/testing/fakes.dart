@@ -6,6 +6,7 @@ import 'package:interview_loop/data/repositories/category/category_repository.da
 import 'package:interview_loop/data/repositories/interview/interview_repository.dart';
 import 'package:interview_loop/data/repositories/question/question_repository.dart';
 import 'package:interview_loop/data/repositories/repeated_question/repeated_question_repository.dart';
+import 'package:interview_loop/data/repositories/similar_question/similar_question_repository.dart';
 import 'package:interview_loop/domain/models/app_exception.dart';
 import 'package:interview_loop/domain/models/application.dart';
 import 'package:interview_loop/domain/models/application_input.dart';
@@ -14,6 +15,7 @@ import 'package:interview_loop/domain/models/category.dart';
 import 'package:interview_loop/domain/models/interview.dart';
 import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
+import 'package:interview_loop/domain/models/similar_question.dart';
 import 'package:interview_loop/utils/result.dart';
 
 import 'models.dart';
@@ -589,6 +591,40 @@ class FakeRepeatedQuestionRepository implements RepeatedQuestionRepository {
   }
 }
 
+/// [SimilarQuestionRepository] answering from [byQuestion] (missing = READY
+/// with no items). Queue answers in [responses] to change them per call
+/// (e.g. PENDING then READY); the last one repeats.
+class FakeSimilarQuestionRepository implements SimilarQuestionRepository {
+  FakeSimilarQuestionRepository({
+    Map<int, SimilarQuestions>? byQuestion,
+    List<Result<SimilarQuestions>>? responses,
+  }) : byQuestion = byQuestion ?? {},
+       responses = responses ?? [];
+
+  Map<int, SimilarQuestions> byQuestion;
+
+  /// Answers in order for every question; overrides [byQuestion].
+  List<Result<SimilarQuestions>> responses;
+  Exception? error;
+
+  /// When set, calls wait for this before answering.
+  Completer<void>? gate;
+
+  /// Question id of every request, in order.
+  final calls = <int>[];
+
+  @override
+  Future<Result<SimilarQuestions>> getSimilarQuestions(int questionId) async {
+    calls.add(questionId);
+    if (gate case final gate?) await gate.future;
+    if (error case final error?) return Result.error(error);
+    if (responses.isNotEmpty) {
+      return responses.length == 1 ? responses.first : responses.removeAt(0);
+    }
+    return Result.ok(byQuestion[questionId] ?? const SimilarQuestions.none());
+  }
+}
+
 /// Dependencies over fakes; unspecified repositories are empty fakes.
 AppDependencies testDependencies({
   ApplicationRepository? applications,
@@ -596,10 +632,12 @@ AppDependencies testDependencies({
   QuestionRepository? questions,
   CategoryRepository? categories,
   RepeatedQuestionRepository? repeated,
+  SimilarQuestionRepository? similar,
 }) => AppDependencies(
   applicationRepository: applications ?? FakeApplicationRepository(),
   interviewRepository: interviews ?? FakeInterviewRepository(),
   questionRepository: questions ?? FakeQuestionRepository(),
   categoryRepository: categories ?? FakeCategoryRepository(),
   repeatedQuestionRepository: repeated ?? FakeRepeatedQuestionRepository(),
+  similarQuestionRepository: similar ?? FakeSimilarQuestionRepository(),
 );

@@ -6,6 +6,7 @@ import '../../domain/models/interview.dart';
 import '../../domain/models/interview_context.dart';
 import '../../domain/models/question.dart';
 import '../../domain/models/repeated_question.dart';
+import '../../domain/models/similar_question.dart';
 import '../../l10n/app_localizations.dart';
 import '../application_detail/view_models/application_detail_view_model.dart';
 import '../application_detail/widgets/application_detail_screen.dart';
@@ -216,6 +217,7 @@ class AppRoutes {
               questionRepository: dependencies.questionRepository,
               repeatedQuestionRepository:
                   dependencies.repeatedQuestionRepository,
+              similarQuestionRepository: dependencies.similarQuestionRepository,
               sequence: sequence,
               preloaded: preloaded,
               fromCategoryId: fromCategoryId,
@@ -239,12 +241,30 @@ class AppRoutes {
               categoryName: question.categoryName,
               questionType: question.questionType,
             ),
+            onOpenSimilar: (item) => openSimilarQuestion(context, item),
           ),
         ),
       ),
     );
     return changed ?? false;
   }
+
+  /// Opens screen 09 for a similar-question candidate: no pager, format
+  /// unknown, as from 12 (handoff 16 "Route & entry").
+  Future<bool> openSimilarQuestion(
+    BuildContext context,
+    SimilarQuestion item,
+  ) => openQuestion(
+    context,
+    questionId: item.questionId,
+    interviewContext: InterviewContext(
+      applicationId: item.applicationId,
+      interviewId: item.interviewId,
+      companyName: item.companyName,
+      round: item.round,
+      interviewedAt: item.interviewedAt,
+    ),
+  );
 
   /// Opens form 10: edit when [question] is set, otherwise create in
   /// [interviewContext]'s interview.

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/models/interview_context.dart';
 import '../../../domain/models/question.dart';
+import '../../../domain/models/similar_question.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/result.dart';
 import '../../core/forms/form_outcome.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/state_message.dart';
 import '../view_models/question_detail_view_model.dart';
+import 'similar_questions_section.dart';
 
 enum _MenuAction { delete }
 
@@ -26,6 +28,10 @@ typedef EditQuestion = Future<FormOutcome<Question>?> Function(
 /// changed there.
 typedef OpenCategory = Future<bool> Function(Question question);
 
+/// Opens screen 09 for a similar candidate (no pager). Completes with
+/// `true` when something changed there.
+typedef OpenSimilarQuestion = Future<bool> Function(SimilarQuestion item);
+
 /// Text scale above which the pager buttons become icon-only.
 const _compactPagerScale = 1.5;
 
@@ -37,11 +43,13 @@ class QuestionDetailScreen extends StatelessWidget {
     required this.viewModel,
     required this.onEditQuestion,
     required this.onOpenCategory,
+    required this.onOpenSimilar,
   });
 
   final QuestionDetailViewModel viewModel;
   final EditQuestion onEditQuestion;
   final OpenCategory onOpenCategory;
+  final OpenSimilarQuestion onOpenSimilar;
 
   void _close(BuildContext context) =>
       Navigator.of(context).pop(viewModel.changed);
@@ -81,6 +89,11 @@ class QuestionDetailScreen extends StatelessWidget {
 
   Future<void> _openCategory(BuildContext context, Question question) async {
     final changed = await onOpenCategory(question);
+    if (changed) await viewModel.refreshAfterChange();
+  }
+
+  Future<void> _openSimilar(SimilarQuestion item) async {
+    final changed = await onOpenSimilar(item);
     if (changed) await viewModel.refreshAfterChange();
   }
 
@@ -246,6 +259,13 @@ class QuestionDetailScreen extends StatelessWidget {
                       _edit(context, question, focusAnswer: true),
                   onOpenCategory: () => _openCategory(context, question),
                 ),
+                _ContentColumn(
+                  padding: const EdgeInsets.only(top: AppSpacing.xl),
+                  child: SimilarQuestionsSection(
+                    viewModel: viewModel.similar,
+                    onOpen: _openSimilar,
+                  ),
+                ),
               ],
             ),
     );
@@ -279,68 +299,81 @@ class _QuestionBody extends StatelessWidget {
     final answer = question.answer;
     final linkCount = this.linkCount;
 
+    return _ContentColumn(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            joinWithDots([
+              interviewContext.companyName,
+              l10n.roundTitle(interviewContext.round),
+              interviewContext.format?.label(l10n),
+              formatDateWithWeekday(interviewContext.interviewedAt, locale),
+            ]),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            header: true,
+            child: Text(question.content, style: theme.textTheme.titleLarge),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _CategoryChip(question: question),
+          const SizedBox(height: AppSpacing.lg),
+          Text(l10n.selfRatingLabel, style: labelStyle),
+          const SizedBox(height: AppSpacing.sm),
+          RatingBadge(rating: question.rating),
+          const SizedBox(height: AppSpacing.lg),
+          Text(l10n.myAnswerLabel, style: labelStyle),
+          const SizedBox(height: AppSpacing.sm),
+          if (answer != null)
+            Text(answer, style: theme.textTheme.bodyLarge)
+          else ...[
+            Text(
+              l10n.answerEmpty,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            TextButton(onPressed: onWriteAnswer, child: Text(l10n.writeAnswer)),
+          ],
+          if (linkCount != null) ...[
+            const SizedBox(height: AppSpacing.xl),
+            _CategoryLinkCard(
+              categoryName: question.categoryName,
+              count: linkCount,
+              onTap: onOpenCategory,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Centered content column: max width 640, side margins `lg`.
+class _ContentColumn extends StatelessWidget {
+  const _ContentColumn({required this.child, this.padding = EdgeInsets.zero});
+
+  final Widget child;
+
+  /// Extra padding (e.g. the top `xl` of the similar section).
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                joinWithDots([
-                  interviewContext.companyName,
-                  l10n.roundTitle(interviewContext.round),
-                  interviewContext.format?.label(l10n),
-                  formatDateWithWeekday(interviewContext.interviewedAt, locale),
-                ]),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Semantics(
-                header: true,
-                child: Text(
-                  question.content,
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _CategoryChip(question: question),
-              const SizedBox(height: AppSpacing.lg),
-              Text(l10n.selfRatingLabel, style: labelStyle),
-              const SizedBox(height: AppSpacing.sm),
-              RatingBadge(rating: question.rating),
-              const SizedBox(height: AppSpacing.lg),
-              Text(l10n.myAnswerLabel, style: labelStyle),
-              const SizedBox(height: AppSpacing.sm),
-              if (answer != null)
-                Text(answer, style: theme.textTheme.bodyLarge)
-              else ...[
-                Text(
-                  l10n.answerEmpty,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                TextButton(
-                  onPressed: onWriteAnswer,
-                  child: Text(l10n.writeAnswer),
-                ),
-              ],
-              if (linkCount != null) ...[
-                const SizedBox(height: AppSpacing.xl),
-                _CategoryLinkCard(
-                  categoryName: question.categoryName,
-                  count: linkCount,
-                  onTap: onOpenCategory,
-                ),
-              ],
-            ],
+          padding: padding.add(
+            const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           ),
+          child: child,
         ),
       ),
     );
