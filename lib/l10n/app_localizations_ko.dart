@@ -1567,13 +1567,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String get licenseSourceKey => '출처';
 
   @override
-  String get koSrobertaChanges => 'ONNX 형식으로 변환하고 int8로 양자화해 사용';
+  String get koSrobertaChanges => '제작자가 배포한 int8 ONNX 버전을 수정 없이 사용';
 
   @override
   String get klueRobertaAuthor => 'KLUE Benchmark (Park 외, 2021)';
 
   @override
   String get klueRobertaRelation => 'ko-sroberta-multitask의 기반 모델';
+
+  @override
+  String get korNluDatasetsRelation =>
+      '서버 모델(ko-sroberta-multitask)을 학습시키는 데 사용한 데이터셋';
+
+  @override
+  String get licensePaperKey => '논문';
+
+  @override
+  String get licenseCitationKey => '인용';
+
+  @override
+  String get viewDatasetPage => '데이터셋 페이지 보기';
+
+  @override
+  String viewDatasetPageSemantics(String dataset) {
+    return '$dataset 데이터셋 페이지 보기';
+  }
 
   @override
   String get viewModelPage => '모델 페이지 보기';
@@ -1598,4 +1616,224 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get linkOpenFailedShort => '링크를 열지 못했어요';
+
+  @override
+  String get back => '뒤로';
+
+  @override
+  String get wordmark => 'interview-loop';
+
+  @override
+  String get login => '로그인';
+
+  @override
+  String get loginIntro => '실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.';
+
+  @override
+  String get emailLabel => '이메일';
+
+  @override
+  String get passwordLabel => '비밀번호';
+
+  @override
+  String get passwordConfirmationLabel => '비밀번호 확인';
+
+  @override
+  String get showPassword => '비밀번호 표시';
+
+  @override
+  String get hidePassword => '비밀번호 숨기기';
+
+  @override
+  String get showBothPasswords => '비밀번호와 비밀번호 확인 표시';
+
+  @override
+  String get hideBothPasswords => '비밀번호와 비밀번호 확인 숨기기';
+
+  @override
+  String get loggingIn => '로그인 중…';
+
+  @override
+  String get loggingInAnnouncement => '로그인 중';
+
+  @override
+  String get newHere => '처음이신가요?';
+
+  @override
+  String get signUp => '회원가입';
+
+  @override
+  String get sessionExpiredTitle => '로그인이 만료되었어요';
+
+  @override
+  String get sessionExpiredBody => '다시 로그인하면 기록을 이어서 볼 수 있어요.';
+
+  @override
+  String get storageErrorTitle => '다시 로그인해 주세요';
+
+  @override
+  String get storageErrorBody => '저장된 로그인 정보를 읽지 못했어요. 기록은 서버에 그대로 있어요.';
+
+  @override
+  String get deleteNeedsLoginBody => '탈퇴하려면 다시 로그인한 뒤 설정에서 진행해 주세요.';
+
+  @override
+  String get deleteUnconfirmedBody =>
+      '탈퇴가 이미 완료되었을 수 있어요. 다시 로그인되지 않으면 탈퇴된 거예요.';
+
+  @override
+  String get wrongCredentialsTitle => '이메일 또는 비밀번호가 맞지 않아요';
+
+  @override
+  String get wrongCredentialsBody =>
+      '비밀번호 재설정은 아직 지원하지 않아요. 눈 모양 버튼을 누르면 입력한 비밀번호를 확인할 수 있어요.';
+
+  @override
+  String get loginFailed => '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get loginFailedOffline => '로그인하지 못했어요. 인터넷 연결을 확인해 주세요.';
+
+  @override
+  String get accountDeletedMessage => '회원 탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사해요.';
+
+  @override
+  String get emailRequired => '이메일을 입력하세요.';
+
+  @override
+  String get emailInvalid => '올바른 이메일 주소를 입력하세요.';
+
+  @override
+  String emailTooLong(int max) {
+    return '이메일은 $max자 이하로 입력하세요.';
+  }
+
+  @override
+  String get passwordRequired => '비밀번호를 입력하세요.';
+
+  @override
+  String get passwordLengthInvalid => '비밀번호는 8자 이상 64자 이하로 입력하세요.';
+
+  @override
+  String get passwordConfirmationRequired => '비밀번호를 한 번 더 입력하세요.';
+
+  @override
+  String get passwordMismatch => '비밀번호가 서로 달라요.';
+
+  @override
+  String get signUpEmailHelper => '로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.';
+
+  @override
+  String get passwordLengthHelper => '8자 이상 64자 이하';
+
+  @override
+  String get noPasswordResetNote =>
+      '비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.';
+
+  @override
+  String get signUpPrivacyText => '가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.';
+
+  @override
+  String get viewPrivacyPolicy => '개인정보처리방침 보기';
+
+  @override
+  String get signUpAction => '가입하기';
+
+  @override
+  String get signingUp => '가입하는 중…';
+
+  @override
+  String get signingUpAnnouncement => '가입하는 중';
+
+  @override
+  String get haveAccount => '이미 계정이 있나요?';
+
+  @override
+  String get emailTaken => '이미 가입된 이메일이에요.';
+
+  @override
+  String get loginWithThisEmail => '이 이메일로 로그인';
+
+  @override
+  String get signUpFailed => '가입하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get signUpFailedOffline => '가입하지 못했어요. 인터넷 연결을 확인해 주세요.';
+
+  @override
+  String get signUpDone => '회원가입이 완료되었어요';
+
+  @override
+  String get settingsAccountSection => '계정';
+
+  @override
+  String get signedInAccount => '로그인한 계정';
+
+  @override
+  String accountSemantics(String email) {
+    return '로그인한 계정, $email';
+  }
+
+  @override
+  String get loadingAccount => '계정 정보를 불러오는 중';
+
+  @override
+  String get accountLoadFailed => '계정 정보를 불러오지 못했어요';
+
+  @override
+  String get accountLoadFailedBody => '로그아웃과 탈퇴는 그대로 할 수 있어요';
+
+  @override
+  String get logout => '로그아웃';
+
+  @override
+  String get logoutDialogTitle => '로그아웃할까요?';
+
+  @override
+  String get logoutDialogBody => '기록은 서버에 그대로 남아 있어요. 다시 로그인하면 이어서 볼 수 있어요.';
+
+  @override
+  String get privacyPolicy => '개인정보처리방침';
+
+  @override
+  String get deleteAccount => '회원 탈퇴';
+
+  @override
+  String get deleteAccountHeadline => '탈퇴하면 모든 기록이 삭제돼요';
+
+  @override
+  String get deleteAccountBody => '계정과 함께 아래 기록이 모두 지워져요.';
+
+  @override
+  String deleteAccountBodyWithEmail(String email) {
+    return '$email 계정과 함께 아래 기록이 모두 지워져요.';
+  }
+
+  @override
+  String get deletedApplications => '지원 내역과 면접 기록';
+
+  @override
+  String get deletedQuestions => '질문, 내 답변, 자기 평가';
+
+  @override
+  String get deletedCategories => '직접 추가한 카테고리';
+
+  @override
+  String get deletedLogin => '로그인 정보';
+
+  @override
+  String get deleteAccountIrreversible =>
+      '삭제한 기록은 되돌릴 수 없어요. 다시 가입해도 이전 기록은 돌아오지 않아요.';
+
+  @override
+  String get deleteAccountAgree => '위 내용을 확인했고, 모든 기록을 삭제하는 데 동의해요';
+
+  @override
+  String get deletingAccount => '탈퇴 처리 중…';
+
+  @override
+  String get deletingAccountAnnouncement => '탈퇴 처리 중';
+
+  @override
+  String get deleteAccountFailed => '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }

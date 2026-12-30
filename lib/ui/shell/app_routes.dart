@@ -13,6 +13,8 @@ import '../application_detail/view_models/application_detail_view_model.dart';
 import '../application_detail/widgets/application_detail_screen.dart';
 import '../application_form/view_models/application_form_view_model.dart';
 import '../application_form/widgets/application_form_screen.dart';
+import '../auth/view_models/sign_up_view_model.dart';
+import '../auth/widgets/sign_up_screen.dart';
 import '../core/forms/form_outcome.dart';
 import '../core/widgets/view_model_scope.dart';
 import '../interview_detail/view_models/interview_detail_view_model.dart';
@@ -25,12 +27,15 @@ import '../question_form/view_models/question_form_view_model.dart';
 import '../question_form/widgets/question_form_screen.dart';
 import '../repeated_question_detail/view_models/repeated_question_detail_view_model.dart';
 import '../repeated_question_detail/widgets/repeated_question_detail_screen.dart';
+import '../settings/view_models/delete_account_view_model.dart';
+import '../settings/widgets/delete_account_screen.dart';
 import '../settings/widgets/licenses_screen.dart';
 import '../similar_group_detail/view_models/similar_group_detail_view_model.dart';
 import '../similar_group_detail/widgets/similar_group_detail_screen.dart';
 
 /// Builds and pushes the screens that sit over the shell (05–10, 12, the
-/// similar-question group detail and the licenses page),
+/// similar-question group detail, 회원 탈퇴 and the licenses page) or over the
+/// login screen (회원가입),
 /// creating their view models from [dependencies].
 ///
 /// Detail screens use a regular page route; forms use full-screen dialog
@@ -401,6 +406,38 @@ class AppRoutes {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => LicensesScreen(appVersion: appVersion),
+      ),
+    );
+  }
+
+  /// Opens 03 회원가입 over 02. Completes with an email when the user chose
+  /// "이 이메일로 로그인".
+  Future<String?> openSignUp(BuildContext context, {Uri? privacyPolicyUrl}) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<String>(
+        builder: (context) => ViewModelScope<SignUpViewModel>(
+          create: () =>
+              SignUpViewModel(authRepository: dependencies.authRepository),
+          builder: (context, viewModel) => SignUpScreen(
+            viewModel: viewModel,
+            privacyPolicyUrl: privacyPolicyUrl,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens 15 회원 탈퇴 over the shell.
+  Future<void> openDeleteAccount(BuildContext context) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ViewModelScope<DeleteAccountViewModel>(
+          create: () => DeleteAccountViewModel(
+            authRepository: dependencies.authRepository,
+          ),
+          builder: (context, viewModel) =>
+              DeleteAccountScreen(viewModel: viewModel),
+        ),
       ),
     );
   }

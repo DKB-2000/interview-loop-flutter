@@ -19,9 +19,18 @@ import 'coming_soon_screen.dart';
 /// its filters and scroll position. Detail screens are pushed on the root
 /// navigator, over the shell, without the NavigationBar.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.dependencies});
+  const AppShell({
+    super.key,
+    required this.dependencies,
+    this.showAccount = false,
+    this.privacyPolicyUrl,
+  });
 
   final AppDependencies dependencies;
+
+  /// Whether 설정 has the 계정 section.
+  final bool showAccount;
+  final Uri? privacyPolicyUrl;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -29,6 +38,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   static const _repeatedTab = 1;
+  static const _settingsTab = 3;
 
   int _index = 0;
   late final _routes = AppRoutes(dependencies: widget.dependencies);
@@ -40,8 +50,23 @@ class _AppShellState extends State<AppShell> {
     similarRepository: widget.dependencies.similarQuestionRepository,
   );
 
+  /// Owned here so that selecting the tab refetches the account.
+  late final _settings = SettingsViewModel(
+    appInfoRepository: widget.dependencies.appInfoRepository,
+    authRepository: widget.showAccount
+        ? widget.dependencies.authRepository
+        : null,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.load.execute().ignore();
+  }
+
   @override
   void dispose() {
+    _settings.dispose();
     _repeatedQuestions.dispose();
     super.dispose();
   }
@@ -55,6 +80,7 @@ class _AppShellState extends State<AppShell> {
         _repeatedQuestions.refreshVisible().ignore();
       }
     }
+    if (index == _settingsTab) _settings.loadAccount.execute().ignore();
     setState(() => _index = index);
   }
 
@@ -100,19 +126,12 @@ class _AppShellState extends State<AppShell> {
             title: l10n.navWeaknessNote,
             icon: Icons.flag_outlined,
           ),
-          ViewModelScope<SettingsViewModel>(
-            create: () {
-              final viewModel = SettingsViewModel(
-                appInfoRepository: widget.dependencies.appInfoRepository,
-              );
-              viewModel.load.execute().ignore();
-              return viewModel;
-            },
-            builder: (context, viewModel) => SettingsScreen(
-              viewModel: viewModel,
-              onOpenLicenses: (appVersion) =>
-                  _routes.openLicenses(context, appVersion: appVersion),
-            ),
+          SettingsScreen(
+            viewModel: _settings,
+            onOpenLicenses: (appVersion) =>
+                _routes.openLicenses(context, appVersion: appVersion),
+            onDeleteAccount: () => _routes.openDeleteAccount(context),
+            privacyPolicyUrl: widget.privacyPolicyUrl,
           ),
         ],
       ),

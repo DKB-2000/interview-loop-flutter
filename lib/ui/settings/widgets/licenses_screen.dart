@@ -1,15 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../core/theme/dimens.dart';
+import '../../core/widgets/external_link.dart';
 import '../server_model_notices.dart';
-
-/// Opens [uri] outside the app; `false` when it could not be opened.
-typedef ExternalUrlOpener = Future<bool> Function(Uri uri);
-
-Future<bool> _launchExternal(Uri uri) =>
-    launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// Open-source licenses page (`/settings/licenses`, handoff 14 frame 9):
 /// attribution for the server-side models first (CC BY-SA 4.0), then
@@ -18,28 +12,15 @@ class LicensesScreen extends StatelessWidget {
   const LicensesScreen({
     super.key,
     required this.appVersion,
-    this.openUrl = _launchExternal,
+    this.openUrl = launchExternalUrl,
   });
 
   /// "{version} ({build})" for Flutter's license page; `null` if unknown.
   final String? appVersion;
   final ExternalUrlOpener openUrl;
 
-  Future<void> _open(BuildContext context, Uri uri) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failed = AppLocalizations.of(context).linkOpenFailedShort;
-    bool opened;
-    try {
-      opened = await openUrl(uri);
-    } on Exception {
-      opened = false;
-    }
-    if (!opened) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(failed)));
-    }
-  }
+  Future<void> _open(BuildContext context, Uri uri) =>
+      openExternalLink(context, uri, opener: openUrl);
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +64,7 @@ class LicensesScreen extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.xs),
-                _ExternalLinkButton(
+                ExternalLinkButton(
                   label: l10n.ccBySaFullText,
                   onPressed: () => _open(context, ccBySa40Url),
                 ),
@@ -110,7 +91,8 @@ class LicensesScreen extends StatelessWidget {
   }
 }
 
-/// One server-side model: id, key/value rows and its model page link.
+/// One server-side model or dataset: name, key/value rows and its page
+/// link.
 class ServerModelCard extends StatelessWidget {
   const ServerModelCard({
     super.key,
@@ -169,48 +151,23 @@ class ServerModelCard extends StatelessWidget {
                   ),
                 ),
               ),
-            _ExternalLinkButton(
-              label: l10n.viewModelPage,
-              semanticsLabel: l10n.viewModelPageSemantics(notice.modelId),
+            ExternalLinkButton(
+              label: switch (notice.kind) {
+                ServerNoticeKind.model => l10n.viewModelPage,
+                ServerNoticeKind.dataset => l10n.viewDatasetPage,
+              },
+              semanticsLabel: switch (notice.kind) {
+                ServerNoticeKind.model => l10n.viewModelPageSemantics(
+                  notice.modelId,
+                ),
+                ServerNoticeKind.dataset => l10n.viewDatasetPageSemantics(
+                  notice.modelId,
+                ),
+              },
               onPressed: onOpenSource,
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// `TextButton.icon` with `open_in_new` (decorative) that opens a page in
-/// the external browser; min height 48.
-class _ExternalLinkButton extends StatelessWidget {
-  const _ExternalLinkButton({
-    required this.label,
-    required this.onPressed,
-    this.semanticsLabel,
-  });
-
-  final String label;
-  final String? semanticsLabel;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Semantics(
-      container: true,
-      link: true,
-      label: semanticsLabel ?? label,
-      hint: l10n.externalBrowserHint,
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: TextButton.icon(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, AppSizes.minTouchTarget),
-        ),
-        onPressed: onPressed,
-        icon: const Icon(Icons.open_in_new, size: AppIconSize.inButton),
-        label: Text(label),
       ),
     );
   }

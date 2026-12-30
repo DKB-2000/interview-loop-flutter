@@ -26,6 +26,12 @@ final class ValidationException extends AppException {
   final Map<String, String> fieldErrors;
 }
 
+/// HTTP 401. From login: wrong email or password. From any other call: there
+/// is no session, or it has ended.
+final class UnauthorizedException extends AppException {
+  const UnauthorizedException([super.debugMessage]);
+}
+
 /// HTTP 404.
 final class NotFoundException extends AppException {
   const NotFoundException([super.debugMessage]);

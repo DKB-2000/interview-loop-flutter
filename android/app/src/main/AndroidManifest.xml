@@ -1,7 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app talks to the backend API in every build type. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No backup: the only local data is the encrypted login tokens, whose key
+         never leaves this device. allowBackup alone does not stop
+         device-to-device transfer on Android 12+, so the rules do. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="인터뷰 루프"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -2,16 +2,29 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'config/app_config.dart';
 import 'config/dependencies.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/app.dart';
 import 'ui/settings/server_model_notices.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_pretendardLicense);
   LicenseRegistry.addLicense(_serverModelLicenses);
-  runApp(InterviewLoopApp(dependencies: AppDependencies.remote()));
+  final dependencies = AppDependencies.remote();
+  // The system splash stays until the first frame, so the app opens on the
+  // right screen (handoff 01). Local data only, no network.
+  if (requireLogin) await dependencies.authRepository.restore();
+  runApp(
+    InterviewLoopApp(
+      dependencies: dependencies,
+      requireLogin: requireLogin,
+      privacyPolicyUrl: privacyPolicyUrl == null
+          ? null
+          : Uri.parse(privacyPolicyUrl!),
+    ),
+  );
 }
 
 /// The server-side similarity models (CC BY-SA 4.0 attribution), with the

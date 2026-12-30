@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- `surface` in design/tokens.md: same as the first Flutter frame. -->
+    <color name="surface">#F9F9FF</color>
+</resources>

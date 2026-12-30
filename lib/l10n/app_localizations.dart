@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// No description provided for @koSrobertaChanges.
   ///
   /// In ko, this message translates to:
-  /// **'ONNX 형식으로 변환하고 int8로 양자화해 사용'**
+  /// **'제작자가 배포한 int8 ONNX 버전을 수정 없이 사용'**
   String get koSrobertaChanges;
 
   /// No description provided for @klueRobertaAuthor.
@@ -2689,6 +2689,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'ko-sroberta-multitask의 기반 모델'**
   String get klueRobertaRelation;
+
+  /// Dataset card relation row; the handoff gives no copy for datasets
+  ///
+  /// In ko, this message translates to:
+  /// **'서버 모델(ko-sroberta-multitask)을 학습시키는 데 사용한 데이터셋'**
+  String get korNluDatasetsRelation;
+
+  /// No description provided for @licensePaperKey.
+  ///
+  /// In ko, this message translates to:
+  /// **'논문'**
+  String get licensePaperKey;
+
+  /// Only in the LicenseRegistry notice
+  ///
+  /// In ko, this message translates to:
+  /// **'인용'**
+  String get licenseCitationKey;
+
+  /// No description provided for @viewDatasetPage.
+  ///
+  /// In ko, this message translates to:
+  /// **'데이터셋 페이지 보기'**
+  String get viewDatasetPage;
+
+  /// No description provided for @viewDatasetPageSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'{dataset} 데이터셋 페이지 보기'**
+  String viewDatasetPageSemantics(String dataset);
 
   /// No description provided for @viewModelPage.
   ///
@@ -2731,6 +2761,426 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'링크를 열지 못했어요'**
   String get linkOpenFailedShort;
+
+  /// No description provided for @back.
+  ///
+  /// In ko, this message translates to:
+  /// **'뒤로'**
+  String get back;
+
+  /// No description provided for @wordmark.
+  ///
+  /// In ko, this message translates to:
+  /// **'interview-loop'**
+  String get wordmark;
+
+  /// No description provided for @login.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인'**
+  String get login;
+
+  /// No description provided for @loginIntro.
+  ///
+  /// In ko, this message translates to:
+  /// **'실제 면접에서 받은 질문을 기록하고, 여러 회사에서 반복된 질문을 다시 준비해요.'**
+  String get loginIntro;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'이메일'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordConfirmationLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 확인'**
+  String get passwordConfirmationLabel;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 표시'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 숨기기'**
+  String get hidePassword;
+
+  /// No description provided for @showBothPasswords.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호와 비밀번호 확인 표시'**
+  String get showBothPasswords;
+
+  /// No description provided for @hideBothPasswords.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호와 비밀번호 확인 숨기기'**
+  String get hideBothPasswords;
+
+  /// No description provided for @loggingIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인 중…'**
+  String get loggingIn;
+
+  /// No description provided for @loggingInAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인 중'**
+  String get loggingInAnnouncement;
+
+  /// No description provided for @newHere.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음이신가요?'**
+  String get newHere;
+
+  /// No description provided for @signUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'회원가입'**
+  String get signUp;
+
+  /// No description provided for @sessionExpiredTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인이 만료되었어요'**
+  String get sessionExpiredTitle;
+
+  /// No description provided for @sessionExpiredBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 로그인하면 기록을 이어서 볼 수 있어요.'**
+  String get sessionExpiredBody;
+
+  /// No description provided for @storageErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 로그인해 주세요'**
+  String get storageErrorTitle;
+
+  /// No description provided for @storageErrorBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장된 로그인 정보를 읽지 못했어요. 기록은 서버에 그대로 있어요.'**
+  String get storageErrorBody;
+
+  /// No description provided for @deleteNeedsLoginBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴하려면 다시 로그인한 뒤 설정에서 진행해 주세요.'**
+  String get deleteNeedsLoginBody;
+
+  /// No description provided for @deleteUnconfirmedBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴가 이미 완료되었을 수 있어요. 다시 로그인되지 않으면 탈퇴된 거예요.'**
+  String get deleteUnconfirmedBody;
+
+  /// No description provided for @wrongCredentialsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이메일 또는 비밀번호가 맞지 않아요'**
+  String get wrongCredentialsTitle;
+
+  /// No description provided for @wrongCredentialsBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 재설정은 아직 지원하지 않아요. 눈 모양 버튼을 누르면 입력한 비밀번호를 확인할 수 있어요.'**
+  String get wrongCredentialsBody;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'**
+  String get loginFailed;
+
+  /// No description provided for @loginFailedOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하지 못했어요. 인터넷 연결을 확인해 주세요.'**
+  String get loginFailedOffline;
+
+  /// No description provided for @accountDeletedMessage.
+  ///
+  /// In ko, this message translates to:
+  /// **'회원 탈퇴가 완료되었어요. 그동안 이용해 주셔서 감사해요.'**
+  String get accountDeletedMessage;
+
+  /// No description provided for @emailRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'이메일을 입력하세요.'**
+  String get emailRequired;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'올바른 이메일 주소를 입력하세요.'**
+  String get emailInvalid;
+
+  /// No description provided for @emailTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'이메일은 {max}자 이하로 입력하세요.'**
+  String emailTooLong(int max);
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호를 입력하세요.'**
+  String get passwordRequired;
+
+  /// No description provided for @passwordLengthInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호는 8자 이상 64자 이하로 입력하세요.'**
+  String get passwordLengthInvalid;
+
+  /// No description provided for @passwordConfirmationRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호를 한 번 더 입력하세요.'**
+  String get passwordConfirmationRequired;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호가 서로 달라요.'**
+  String get passwordMismatch;
+
+  /// No description provided for @signUpEmailHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인할 때 쓰는 주소예요. 오타가 없는지 확인해 주세요.'**
+  String get signUpEmailHelper;
+
+  /// No description provided for @passwordLengthHelper.
+  ///
+  /// In ko, this message translates to:
+  /// **'8자 이상 64자 이하'**
+  String get passwordLengthHelper;
+
+  /// No description provided for @noPasswordResetNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 재설정은 아직 지원하지 않아요. 잊으면 이 계정에 다시 로그인할 수 없으니 꼭 기억해 두세요.'**
+  String get noPasswordResetNote;
+
+  /// No description provided for @signUpPrivacyText.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하기 전에 개인정보를 어떻게 다루는지 확인해 주세요.'**
+  String get signUpPrivacyText;
+
+  /// No description provided for @viewPrivacyPolicy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보처리방침 보기'**
+  String get viewPrivacyPolicy;
+
+  /// No description provided for @signUpAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하기'**
+  String get signUpAction;
+
+  /// No description provided for @signingUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하는 중…'**
+  String get signingUp;
+
+  /// No description provided for @signingUpAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하는 중'**
+  String get signingUpAnnouncement;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 계정이 있나요?'**
+  String get haveAccount;
+
+  /// No description provided for @emailTaken.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 가입된 이메일이에요.'**
+  String get emailTaken;
+
+  /// No description provided for @loginWithThisEmail.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 이메일로 로그인'**
+  String get loginWithThisEmail;
+
+  /// No description provided for @signUpFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하지 못했어요. 잠시 후 다시 시도해 주세요.'**
+  String get signUpFailed;
+
+  /// No description provided for @signUpFailedOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'가입하지 못했어요. 인터넷 연결을 확인해 주세요.'**
+  String get signUpFailedOffline;
+
+  /// No description provided for @signUpDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'회원가입이 완료되었어요'**
+  String get signUpDone;
+
+  /// No description provided for @settingsAccountSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정'**
+  String get settingsAccountSection;
+
+  /// No description provided for @signedInAccount.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인한 계정'**
+  String get signedInAccount;
+
+  /// No description provided for @accountSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인한 계정, {email}'**
+  String accountSemantics(String email);
+
+  /// Semantics label of the skeleton; not in the handoff
+  ///
+  /// In ko, this message translates to:
+  /// **'계정 정보를 불러오는 중'**
+  String get loadingAccount;
+
+  /// No description provided for @accountLoadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정 정보를 불러오지 못했어요'**
+  String get accountLoadFailed;
+
+  /// No description provided for @accountLoadFailedBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃과 탈퇴는 그대로 할 수 있어요'**
+  String get accountLoadFailedBody;
+
+  /// No description provided for @logout.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃'**
+  String get logout;
+
+  /// No description provided for @logoutDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃할까요?'**
+  String get logoutDialogTitle;
+
+  /// No description provided for @logoutDialogBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록은 서버에 그대로 남아 있어요. 다시 로그인하면 이어서 볼 수 있어요.'**
+  String get logoutDialogBody;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보처리방침'**
+  String get privacyPolicy;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In ko, this message translates to:
+  /// **'회원 탈퇴'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountHeadline.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴하면 모든 기록이 삭제돼요'**
+  String get deleteAccountHeadline;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정과 함께 아래 기록이 모두 지워져요.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountBodyWithEmail.
+  ///
+  /// In ko, this message translates to:
+  /// **'{email} 계정과 함께 아래 기록이 모두 지워져요.'**
+  String deleteAccountBodyWithEmail(String email);
+
+  /// No description provided for @deletedApplications.
+  ///
+  /// In ko, this message translates to:
+  /// **'지원 내역과 면접 기록'**
+  String get deletedApplications;
+
+  /// No description provided for @deletedQuestions.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문, 내 답변, 자기 평가'**
+  String get deletedQuestions;
+
+  /// No description provided for @deletedCategories.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 추가한 카테고리'**
+  String get deletedCategories;
+
+  /// No description provided for @deletedLogin.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인 정보'**
+  String get deletedLogin;
+
+  /// No description provided for @deleteAccountIrreversible.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제한 기록은 되돌릴 수 없어요. 다시 가입해도 이전 기록은 돌아오지 않아요.'**
+  String get deleteAccountIrreversible;
+
+  /// No description provided for @deleteAccountAgree.
+  ///
+  /// In ko, this message translates to:
+  /// **'위 내용을 확인했고, 모든 기록을 삭제하는 데 동의해요'**
+  String get deleteAccountAgree;
+
+  /// No description provided for @deletingAccount.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴 처리 중…'**
+  String get deletingAccount;
+
+  /// No description provided for @deletingAccountAnnouncement.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴 처리 중'**
+  String get deletingAccountAnnouncement;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.'**
+  String get deleteAccountFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,9 @@ import '../data/repositories/app_info/app_info_repository.dart';
 import '../data/repositories/app_info/app_info_repository_platform.dart';
 import '../data/repositories/application/application_repository.dart';
 import '../data/repositories/application/application_repository_remote.dart';
+import '../data/repositories/auth/auth_repository.dart';
+import '../data/repositories/auth/auth_repository_remote.dart';
+import '../data/repositories/auth/session_manager.dart';
 import '../data/repositories/category/category_repository.dart';
 import '../data/repositories/category/category_repository_remote.dart';
 import '../data/repositories/interview/interview_repository.dart';
@@ -15,6 +18,8 @@ import '../data/repositories/repeated_question/repeated_question_repository_remo
 import '../data/repositories/similar_question/similar_question_repository.dart';
 import '../data/repositories/similar_question/similar_question_repository_remote.dart';
 import '../data/services/api/api_client.dart';
+import '../data/services/api/auth_api_client.dart';
+import '../data/services/auth/token_storage_secure.dart';
 import 'app_config.dart';
 
 /// App-wide repositories, created once in `main` and passed down through
@@ -22,6 +27,7 @@ import 'app_config.dart';
 /// repositories).
 class AppDependencies {
   const AppDependencies({
+    required this.authRepository,
     required this.applicationRepository,
     required this.interviewRepository,
     required this.questionRepository,
@@ -31,10 +37,32 @@ class AppDependencies {
     required this.appInfoRepository,
   });
 
-  /// Repositories backed by the REST API at [baseUrl].
-  factory AppDependencies.remote({String baseUrl = apiBaseUrl}) {
-    final apiClient = ApiClient(baseUrl: baseUrl, httpClient: http.Client());
+  /// Repositories backed by the REST API at [baseUrl]. Without [useSession],
+  /// requests never carry a token, whatever is stored on the device.
+  factory AppDependencies.remote({
+    String baseUrl = apiBaseUrl,
+    bool useSession = requireLogin,
+  }) {
+    final httpClient = http.Client();
+    final authApiClient = AuthApiClient(
+      baseUrl: baseUrl,
+      httpClient: httpClient,
+    );
+    final sessionManager = SessionManager(
+      authApiClient: authApiClient,
+      tokenStorage: const TokenStorageSecure(),
+    );
+    final apiClient = ApiClient(
+      baseUrl: baseUrl,
+      httpClient: httpClient,
+      accessTokens: useSession ? sessionManager : null,
+    );
     return AppDependencies(
+      authRepository: AuthRepositoryRemote(
+        authApiClient: authApiClient,
+        apiClient: apiClient,
+        sessionManager: sessionManager,
+      ),
       applicationRepository: ApplicationRepositoryRemote(apiClient: apiClient),
       interviewRepository: InterviewRepositoryRemote(apiClient: apiClient),
       questionRepository: QuestionRepositoryRemote(apiClient: apiClient),
@@ -49,6 +77,7 @@ class AppDependencies {
     );
   }
 
+  final AuthRepository authRepository;
   final ApplicationRepository applicationRepository;
   final InterviewRepository interviewRepository;
   final QuestionRepository questionRepository;

@@ -1,15 +1,16 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../../../domain/models/app_exception.dart';
 import '../../../utils/result.dart';
+import 'access_token_source.dart';
+import 'api_transport.dart';
 import 'models/application_api_model.dart';
+import 'models/auth_api_model.dart';
 import 'models/category_api_model.dart';
 import 'models/interview_api_model.dart';
 import 'models/page_response_api_model.dart';
-import 'models/problem_detail_api_model.dart';
 import 'models/question_api_model.dart';
 import 'models/repeated_question_api_model.dart';
 import 'models/similar_group_api_model.dart';
@@ -18,22 +19,24 @@ import 'models/similar_question_api_model.dart';
 /// Stateless HTTP wrapper for the interview-loop REST API.
 ///
 /// Every method returns a [Result]; failures are typed [AppException]s
-/// (network, 400 with field errors, 404, 409, other status, bad body).
+/// (network, 400 with field errors, 401, 404, 409, other status, bad body).
+///
+/// While there is a session, requests carry `Authorization: Bearer`; a 401
+/// renews the token and retries once. Without a session (or without an
+/// [AccessTokenSource]) requests are sent without the header. The `/auth/*`
+/// endpoints are in `AuthApiClient`, which never sends it.
 class ApiClient {
   ApiClient({
     required String baseUrl,
     required this._httpClient,
+    this._accessTokens,
     this._timeout = const Duration(seconds: 15),
   }) : _baseUri = Uri.parse(baseUrl);
 
   final Uri _baseUri;
   final http.Client _httpClient;
+  final AccessTokenSource? _accessTokens;
   final Duration _timeout;
-
-  static const _jsonHeaders = {
-    'Accept': 'application/json',
-    'Content-Type': 'application/json; charset=utf-8',
-  };
 
   /// `GET /applications`. Null filters are omitted (전체).
   Future<Result<PageResponseApiModel<ApplicationApiModel>>> getApplications({
@@ -44,7 +47,7 @@ class ApiClient {
     required String sort,
   }) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/applications', {
           'result': ?result,
           'stageType': ?stageType,
@@ -52,7 +55,7 @@ class ApiClient {
           'size': '$size',
           'sort': sort,
         }),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => PageResponseApiModel<ApplicationApiModel>.fromJson(
         json as Map<String, dynamic>,
@@ -64,7 +67,7 @@ class ApiClient {
   /// `GET /applications/{id}`.
   Future<Result<ApplicationApiModel>> getApplication(int id) {
     return _send(
-      () => _httpClient.get(_uri('/applications/$id'), headers: _jsonHeaders),
+      (headers) => _httpClient.get(_uri('/applications/$id'), headers: headers),
       (json) => ApplicationApiModel.fromJson(json as Map<String, dynamic>),
     );
   }
@@ -74,9 +77,9 @@ class ApiClient {
     ApplicationCreateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.post(
+      (headers) => _httpClient.post(
         _uri('/applications'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => ApplicationApiModel.fromJson(json as Map<String, dynamic>),
@@ -89,9 +92,9 @@ class ApiClient {
     ApplicationUpdateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.put(
+      (headers) => _httpClient.put(
         _uri('/applications/$id'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => ApplicationApiModel.fromJson(json as Map<String, dynamic>),
@@ -104,9 +107,9 @@ class ApiClient {
     ResultUpdateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.patch(
+      (headers) => _httpClient.patch(
         _uri('/applications/$id/result'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => ApplicationApiModel.fromJson(json as Map<String, dynamic>),
@@ -119,9 +122,9 @@ class ApiClient {
     StageUpdateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.patch(
+      (headers) => _httpClient.patch(
         _uri('/applications/$id/stage'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => ApplicationApiModel.fromJson(json as Map<String, dynamic>),
@@ -131,8 +134,8 @@ class ApiClient {
   /// `DELETE /applications/{id}` (also deletes its interviews).
   Future<Result<void>> deleteApplication(int id) {
     return _send<void>(
-      () =>
-          _httpClient.delete(_uri('/applications/$id'), headers: _jsonHeaders),
+      (headers) =>
+          _httpClient.delete(_uri('/applications/$id'), headers: headers),
       null,
     );
   }
@@ -141,9 +144,9 @@ class ApiClient {
   /// `interviewedAt` ascending.
   Future<Result<List<InterviewApiModel>>> getInterviews(int applicationId) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/applications/$applicationId/interviews'),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => (json as List<dynamic>)
           .map((e) => InterviewApiModel.fromJson(e as Map<String, dynamic>))
@@ -157,9 +160,9 @@ class ApiClient {
     InterviewRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.post(
+      (headers) => _httpClient.post(
         _uri('/applications/$applicationId/interviews'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => InterviewApiModel.fromJson(json as Map<String, dynamic>),
@@ -173,9 +176,9 @@ class ApiClient {
     InterviewRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.put(
+      (headers) => _httpClient.put(
         _uri('/applications/$applicationId/interviews/$interviewId'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => InterviewApiModel.fromJson(json as Map<String, dynamic>),
@@ -186,9 +189,9 @@ class ApiClient {
   /// deletes its questions).
   Future<Result<void>> deleteInterview(int applicationId, int interviewId) {
     return _send<void>(
-      () => _httpClient.delete(
+      (headers) => _httpClient.delete(
         _uri('/applications/$applicationId/interviews/$interviewId'),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       null,
     );
@@ -201,9 +204,9 @@ class ApiClient {
     int interviewId,
   ) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/applications/$applicationId/interviews/$interviewId'),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => InterviewApiModel.fromJson(json as Map<String, dynamic>),
     );
@@ -212,9 +215,9 @@ class ApiClient {
   /// `GET /interviews/{interviewId}/questions`, in input order (id asc).
   Future<Result<List<QuestionApiModel>>> getQuestions(int interviewId) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/interviews/$interviewId/questions'),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => _list(json, QuestionApiModel.fromJson),
     );
@@ -223,7 +226,7 @@ class ApiClient {
   /// `GET /questions/{id}`.
   Future<Result<QuestionApiModel>> getQuestion(int id) {
     return _send(
-      () => _httpClient.get(_uri('/questions/$id'), headers: _jsonHeaders),
+      (headers) => _httpClient.get(_uri('/questions/$id'), headers: headers),
       (json) => QuestionApiModel.fromJson(json as Map<String, dynamic>),
     );
   }
@@ -234,9 +237,9 @@ class ApiClient {
     QuestionRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.post(
+      (headers) => _httpClient.post(
         _uri('/interviews/$interviewId/questions'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => QuestionApiModel.fromJson(json as Map<String, dynamic>),
@@ -249,9 +252,9 @@ class ApiClient {
     QuestionRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.put(
+      (headers) => _httpClient.put(
         _uri('/questions/$id'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => QuestionApiModel.fromJson(json as Map<String, dynamic>),
@@ -261,7 +264,7 @@ class ApiClient {
   /// `DELETE /questions/{id}`.
   Future<Result<void>> deleteQuestion(int id) {
     return _send<void>(
-      () => _httpClient.delete(_uri('/questions/$id'), headers: _jsonHeaders),
+      (headers) => _httpClient.delete(_uri('/questions/$id'), headers: headers),
       null,
     );
   }
@@ -271,10 +274,8 @@ class ApiClient {
   /// unknown question.
   Future<Result<SimilarQuestionsApiModel>> getSimilarQuestions(int id) {
     return _send(
-      () => _httpClient.get(
-        _uri('/questions/$id/similar'),
-        headers: _jsonHeaders,
-      ),
+      (headers) =>
+          _httpClient.get(_uri('/questions/$id/similar'), headers: headers),
       (json) => SimilarQuestionsApiModel.fromJson(json as Map<String, dynamic>),
     );
   }
@@ -284,7 +285,7 @@ class ApiClient {
   /// Recomputed on every request.
   Future<Result<List<SimilarGroupApiModel>>> getSimilarGroups() {
     return _send(
-      () => _httpClient.get(_uri('/similar-groups'), headers: _jsonHeaders),
+      (headers) => _httpClient.get(_uri('/similar-groups'), headers: headers),
       (json) => _list(json, SimilarGroupApiModel.fromJson),
     );
   }
@@ -293,10 +294,8 @@ class ApiClient {
   /// interview first. 404 when the group no longer exists.
   Future<Result<SimilarGroupDetailApiModel>> getSimilarGroup(int groupId) {
     return _send(
-      () => _httpClient.get(
-        _uri('/similar-groups/$groupId'),
-        headers: _jsonHeaders,
-      ),
+      (headers) =>
+          _httpClient.get(_uri('/similar-groups/$groupId'), headers: headers),
       (json) =>
           SimilarGroupDetailApiModel.fromJson(json as Map<String, dynamic>),
     );
@@ -306,7 +305,7 @@ class ApiClient {
   /// creation order.
   Future<Result<List<CategoryApiModel>>> getCategories() {
     return _send(
-      () => _httpClient.get(_uri('/categories'), headers: _jsonHeaders),
+      (headers) => _httpClient.get(_uri('/categories'), headers: headers),
       (json) => _list(json, CategoryApiModel.fromJson),
     );
   }
@@ -316,9 +315,9 @@ class ApiClient {
     CategoryCreateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.post(
+      (headers) => _httpClient.post(
         _uri('/categories'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => CategoryApiModel.fromJson(json as Map<String, dynamic>),
@@ -332,9 +331,9 @@ class ApiClient {
     CategoryUpdateRequestApiModel request,
   ) {
     return _send(
-      () => _httpClient.put(
+      (headers) => _httpClient.put(
         _uri('/categories/$id'),
-        headers: _jsonHeaders,
+        headers: headers,
         body: jsonEncode(request.toJson()),
       ),
       (json) => CategoryApiModel.fromJson(json as Map<String, dynamic>),
@@ -345,7 +344,8 @@ class ApiClient {
   /// a question; 404 when it was already deleted.
   Future<Result<void>> deleteCategory(int id) {
     return _send<void>(
-      () => _httpClient.delete(_uri('/categories/$id'), headers: _jsonHeaders),
+      (headers) =>
+          _httpClient.delete(_uri('/categories/$id'), headers: headers),
       null,
     );
   }
@@ -357,9 +357,9 @@ class ApiClient {
     required int minCount,
   }) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/repeated-questions', {'type': ?type, 'minCount': '$minCount'}),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => _list(json, RepeatedCategoryApiModel.fromJson),
     );
@@ -371,11 +371,27 @@ class ApiClient {
     int categoryId,
   ) {
     return _send(
-      () => _httpClient.get(
+      (headers) => _httpClient.get(
         _uri('/repeated-questions/$categoryId'),
-        headers: _jsonHeaders,
+        headers: headers,
       ),
       (json) => _list(json, AskedQuestionApiModel.fromJson),
+    );
+  }
+
+  /// `GET /me`: the signed-in account.
+  Future<Result<AccountApiModel>> getMe() {
+    return _send(
+      (headers) => _httpClient.get(_uri('/me'), headers: headers),
+      (json) => AccountApiModel.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// `DELETE /me`: deletes the account and all its data.
+  Future<Result<void>> deleteMe() {
+    return _send<void>(
+      (headers) => _httpClient.delete(_uri('/me'), headers: headers),
+      null,
     );
   }
 
@@ -393,62 +409,36 @@ class ApiClient {
 
   /// Sends a request and maps the response. [parse] is `null` for endpoints
   /// with an empty body.
+  ///
+  /// [request] runs again with the new token when the first one is rejected.
+  /// If the token cannot be renewed, the reason is returned, so a network
+  /// failure during the refresh stays a [NetworkException].
   Future<Result<T>> _send<T>(
-    Future<http.Response> Function() request,
+    Future<http.Response> Function(Map<String, String> headers) request,
     T Function(Object? json)? parse,
   ) async {
-    final http.Response response;
-    try {
-      response = await request().timeout(_timeout);
-    } on TimeoutException catch (e) {
-      return Result.error(NetworkException('timeout: $e'));
-    } on http.ClientException catch (e) {
-      return Result.error(NetworkException(e.message));
-    }
+    Future<Result<http.Response>> attempt(AccessToken? token) => exchange(
+      () => request({
+        ...jsonHeaders,
+        if (token != null) 'Authorization': 'Bearer ${token.value}',
+      }),
+      _timeout,
+    );
 
-    final status = response.statusCode;
-    if (status >= 200 && status < 300) {
-      if (parse == null) return Result.ok(null as T);
-      try {
-        return Result.ok(parse(_decode(response)));
-      } on Object catch (e) {
-        // FormatException, TypeError or CheckedFromJsonException.
-        return Result.error(UnexpectedResponseException('$e'));
+    final token = await _accessTokens?.current();
+    var response = await attempt(token);
+    if (response case Ok(value: http.Response(statusCode: 401))
+        when token != null) {
+      switch (await _accessTokens!.renew(token)) {
+        case Ok(value: final renewed):
+          response = await attempt(renewed);
+        case Error(:final error):
+          return Result.error(error);
       }
     }
-    return Result.error(_mapError(response));
-  }
-
-  Object? _decode(http.Response response) =>
-      jsonDecode(utf8.decode(response.bodyBytes));
-
-  AppException _mapError(http.Response response) {
-    final problem = _tryParseProblem(response);
-    final detail = problem?.detail;
-    return switch (response.statusCode) {
-      400 => ValidationException(
-        fieldErrors: {
-          for (final entry
-              in (problem?.errors ?? const <String, dynamic>{}).entries)
-            entry.key: '${entry.value}',
-        },
-        debugMessage: detail,
-      ),
-      404 => NotFoundException(detail),
-      409 => ConflictException(detail),
-      final code => ServerException(statusCode: code, debugMessage: detail),
+    return switch (response) {
+      Ok(:final value) => mapResponse(value, parse),
+      Error(:final error) => Result.error(error),
     };
-  }
-
-  ProblemDetailApiModel? _tryParseProblem(http.Response response) {
-    if (response.bodyBytes.isEmpty) return null;
-    try {
-      final json = _decode(response);
-      return json is Map<String, dynamic>
-          ? ProblemDetailApiModel.fromJson(json)
-          : null;
-    } on Object {
-      return null;
-    }
   }
 }

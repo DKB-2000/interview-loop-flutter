@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:interview_loop/config/dependencies.dart';
 import 'package:interview_loop/data/repositories/app_info/app_info_repository.dart';
 import 'package:interview_loop/data/repositories/application/application_repository.dart';
+import 'package:interview_loop/data/repositories/auth/auth_repository.dart';
 import 'package:interview_loop/data/repositories/category/category_repository.dart';
 import 'package:interview_loop/data/repositories/interview/interview_repository.dart';
 import 'package:interview_loop/data/repositories/question/question_repository.dart';
@@ -13,6 +15,7 @@ import 'package:interview_loop/domain/models/app_version.dart';
 import 'package:interview_loop/domain/models/application.dart';
 import 'package:interview_loop/domain/models/application_input.dart';
 import 'package:interview_loop/domain/models/application_query.dart';
+import 'package:interview_loop/domain/models/auth.dart';
 import 'package:interview_loop/domain/models/category.dart';
 import 'package:interview_loop/domain/models/interview.dart';
 import 'package:interview_loop/domain/models/question.dart';
@@ -687,8 +690,99 @@ class FakeAppInfoRepository implements AppInfoRepository {
   }
 }
 
+/// [AuthRepository] that starts signed out. Set the `*Error` fields to make a
+/// call fail, or [gate] to hold every call.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({
+    AuthState initial = const AuthState.signedOut(SignOutReason.none),
+    this.savedEmail,
+  }) : state = ValueNotifier(initial);
+
+  @override
+  final ValueNotifier<AuthState> state;
+
+  @override
+  String? savedEmail;
+
+  /// What [restore] changes the state to, when set.
+  AuthState? restored;
+
+  Account account = const Account(id: 1, email: 'user@example.com');
+  Exception? signUpError;
+  Exception? loginError;
+  Exception? getAccountError;
+  Exception? deleteAccountError;
+  Completer<void>? gate;
+
+  /// Every login and sign-up request, in order.
+  final credentials = <({String email, String password})>[];
+  int restoreCalls = 0;
+  int getAccountCalls = 0;
+  int deleteCalls = 0;
+  int logoutCalls = 0;
+
+  @override
+  Future<AuthState> restore() async {
+    restoreCalls++;
+    await gate?.future;
+    return state.value = restored ?? state.value;
+  }
+
+  @override
+  Future<Result<void>> signUp({
+    required String email,
+    required String password,
+  }) async {
+    credentials.add((email: email, password: password));
+    return _finish(signUpError, const AuthState.signedIn(newAccount: true));
+  }
+
+  @override
+  Future<Result<void>> login({
+    required String email,
+    required String password,
+  }) async {
+    credentials.add((email: email, password: password));
+    return _finish(loginError, const AuthState.signedIn());
+  }
+
+  @override
+  Future<void> logout() async {
+    logoutCalls++;
+    savedEmail = null;
+    state.value = const AuthState.signedOut(SignOutReason.none);
+  }
+
+  @override
+  Future<Result<Account>> getAccount() async {
+    getAccountCalls++;
+    await gate?.future;
+    return switch (getAccountError) {
+      final error? => Result.error(error),
+      null => Result.ok(account),
+    };
+  }
+
+  @override
+  Future<Result<void>> deleteAccount() async {
+    deleteCalls++;
+    return _finish(
+      deleteAccountError,
+      const AuthState.signedOut(SignOutReason.accountDeleted),
+    );
+  }
+
+  Future<Result<void>> _finish(Exception? error, AuthState next) async {
+    await gate?.future;
+    if (error != null) return Result.error(error);
+    state.value = next;
+    return const Result.ok(null);
+  }
+}
+
 /// Dependencies over fakes; unspecified repositories are empty fakes.
 AppDependencies testDependencies({
+  AuthRepository? auth,
   ApplicationRepository? applications,
   InterviewRepository? interviews,
   QuestionRepository? questions,
@@ -697,6 +791,7 @@ AppDependencies testDependencies({
   SimilarQuestionRepository? similar,
   AppInfoRepository? appInfo,
 }) => AppDependencies(
+  authRepository: auth ?? FakeAuthRepository(),
   applicationRepository: applications ?? FakeApplicationRepository(),
   interviewRepository: interviews ?? FakeInterviewRepository(),
   questionRepository: questions ?? FakeQuestionRepository(),

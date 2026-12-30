@@ -63,4 +63,9 @@ abstract final class AppSizes {
 
   /// Key column of the licenses page's model cards (handoff 14 frame 9).
   static const double licenseKeyColumn = 72;
+
+  /// Account row of 14 and its skeleton bars (handoff 14).
+  static const double accountRowMinHeight = 72;
+  static const double accountSkeletonWidth = 200;
+  static const double accountSubtitleSkeletonWidth = 96;
 }
