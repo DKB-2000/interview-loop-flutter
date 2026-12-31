@@ -13,6 +13,7 @@ import 'package:interview_loop/ui/auth/widgets/login_screen.dart';
 import 'package:interview_loop/ui/auth/widgets/sign_up_screen.dart';
 import 'package:interview_loop/ui/settings/widgets/delete_account_screen.dart';
 import 'package:interview_loop/ui/shell/app_shell.dart';
+import 'package:interview_loop/ui/weakness_note/view_models/weakness_note_view_model.dart';
 import 'package:interview_loop/utils/result.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +32,7 @@ void main() {
     WidgetTester tester, {
     bool requireLogin = true,
     bool settle = true,
+    FakeWeaknessNoteRepository? weakness,
   }) async {
     tester.view
       ..physicalSize = const Size(1080, 2400)
@@ -39,7 +41,12 @@ void main() {
     await tester.pumpWidget(
       InterviewLoopApp(
         requireLogin: requireLogin,
-        dependencies: testDependencies(auth: auth, applications: applications),
+        weaknessNote: weakness != null,
+        dependencies: testDependencies(
+          auth: auth,
+          applications: applications,
+          weakness: weakness,
+        ),
       ),
     );
     settle ? await tester.pumpAndSettle() : await tester.pump();
@@ -229,6 +236,51 @@ void main() {
       expect(find.text('회사B'), findsOneWidget);
       expect(find.text('회사A', skipOffstage: false), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('약점 노트 starts over with the next session', (tester) async {
+      final weakness = FakeWeaknessNoteRepository(notes: testWeaknessNotes());
+      await pumpApp(tester, weakness: weakness);
+      await tester.tap(find.text('약점 노트'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('전체 6'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('전체 6'));
+      await tester.pumpAndSettle();
+
+      // Two taps: 준비 완료 is being saved and 준비 전 waits behind it.
+      final save = Completer<Result<void>>();
+      weakness.prepareHandler = (_, _) => save.future;
+      await tester.tap(find.text('준비 완료로 표시').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('준비 완료').first);
+      await tester.pumpAndSettle();
+      expect(weakness.prepareCalls, [(1, true)]);
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      auth.state.value = _expired;
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      await login(tester);
+      weakness.notes = [testWeaknessNote(questionId: 90, content: 'B의 질문')];
+      save.complete(const Result.error(NetworkException()));
+      await tester.pumpAndSettle();
+      // Nothing of the old session is sent or shown in the new one.
+      expect(weakness.prepareCalls, hasLength(1));
+      expect(find.byType(SnackBar), findsNothing);
+      expect(weakness.listCalls, 1);
+
+      await tester.tap(find.text('약점 노트').last);
+      await tester.pumpAndSettle();
+      expect(weakness.listCalls, 2);
+      expect(find.text('B의 질문'), findsOneWidget);
+      expect(find.text('이직하려는 이유가 무엇인가요?'), findsNothing);
+      // The default segment, not the old session's 전체.
+      expect(find.text('1개 중 0개 준비 완료'), findsOneWidget);
+      final segments = tester.widget<SegmentedButton<PrepFilter>>(
+        find.byType(SegmentedButton<PrepFilter>),
+      );
+      expect(segments.selected, {PrepFilter.todo});
     });
 
     testWidgets('logout: login without a notice; the shell starts over', (

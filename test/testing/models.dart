@@ -6,6 +6,7 @@ import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
 import 'package:interview_loop/domain/models/similar_group.dart';
 import 'package:interview_loop/domain/models/similar_question.dart';
+import 'package:interview_loop/domain/models/weakness_note.dart';
 
 /// "Today" used across tests (decisions.md #20: 2026-12-15, Tuesday).
 final testToday = DateTime(2026, 12, 15, 9);
@@ -304,3 +305,72 @@ SimilarGroupMember testGroupMember({
     categoryName: categoryName,
   );
 }
+
+/// Builds a [WeaknessNote] (default: 새벽소프트 2차, 2026-12-14, rating 2,
+/// one company, not prepared).
+WeaknessNote testWeaknessNote({
+  int questionId = 1,
+  String content = '이직하려는 이유가 무엇인가요?',
+  String companyName = '새벽소프트',
+  int round = 2,
+  int rating = 2,
+  int companyCount = 1,
+  bool prepared = false,
+  DateTime? interviewedAt,
+}) {
+  return WeaknessNote(
+    question: testCategoryQuestion(
+      questionId: questionId,
+      content: content,
+      companyName: companyName,
+      round: round,
+      rating: rating,
+      interviewedAt: interviewedAt ?? DateTime(2026, 12, 14, 10),
+    ),
+    companyCount: companyCount,
+    prepared: prepared,
+  );
+}
+
+/// The mockup's six items: ids 1–4 not prepared, 5–6 prepared.
+List<WeaknessNote> testWeaknessNotes() => [
+  testWeaknessNote(
+    questionId: 5,
+    content: '가장 어려웠던 프로젝트와 그 안에서 본인의 역할은 무엇이었나요?',
+    companyName: '이음헬스케어',
+    round: 1,
+    rating: 1,
+    companyCount: 2,
+    prepared: true,
+    interviewedAt: DateTime(2026, 12, 1, 10),
+  ),
+  testWeaknessNote(
+    questionId: 3,
+    content: '결제 승인이 중복으로 일어나지 않게 하려면 어떻게 설계하나요?',
+    companyName: '다솜커머스',
+    round: 1,
+    rating: 1,
+    interviewedAt: DateTime(2026, 11, 25, 10),
+  ),
+  testWeaknessNote(companyCount: 4),
+  testWeaknessNote(
+    questionId: 4,
+    content: '최근에 겪은 장애와 그 이후 회고 내용을 말씀해 주세요.',
+    companyName: '솔빛게임즈',
+    round: 1,
+    interviewedAt: DateTime(2026, 11, 28, 10),
+  ),
+  testWeaknessNote(
+    questionId: 2,
+    content: '트래픽이 갑자기 10배로 늘면 어떤 순서로 대응하시겠어요?',
+    companyCount: 3,
+  ),
+  testWeaknessNote(
+    questionId: 6,
+    content: '트랜잭션 격리 수준별 차이를 설명해 주세요.',
+    companyName: '다솜커머스',
+    round: 1,
+    prepared: true,
+    interviewedAt: DateTime(2026, 11, 25, 9),
+  ),
+];

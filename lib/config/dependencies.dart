@@ -17,6 +17,8 @@ import '../data/repositories/repeated_question/repeated_question_repository.dart
 import '../data/repositories/repeated_question/repeated_question_repository_remote.dart';
 import '../data/repositories/similar_question/similar_question_repository.dart';
 import '../data/repositories/similar_question/similar_question_repository_remote.dart';
+import '../data/repositories/weakness_note/weakness_note_repository.dart';
+import '../data/repositories/weakness_note/weakness_note_repository_remote.dart';
 import '../data/services/api/api_client.dart';
 import '../data/services/api/auth_api_client.dart';
 import '../data/services/auth/token_storage_secure.dart';
@@ -34,6 +36,7 @@ class AppDependencies {
     required this.categoryRepository,
     required this.repeatedQuestionRepository,
     required this.similarQuestionRepository,
+    required this.weaknessNoteRepository,
     required this.appInfoRepository,
   });
 
@@ -73,6 +76,9 @@ class AppDependencies {
       similarQuestionRepository: SimilarQuestionRepositoryRemote(
         apiClient: apiClient,
       ),
+      weaknessNoteRepository: WeaknessNoteRepositoryRemote(
+        apiClient: apiClient,
+      ),
       appInfoRepository: AppInfoRepositoryPlatform(),
     );
   }
@@ -84,5 +90,6 @@ class AppDependencies {
   final CategoryRepository categoryRepository;
   final RepeatedQuestionRepository repeatedQuestionRepository;
   final SimilarQuestionRepository similarQuestionRepository;
+  final WeaknessNoteRepository weaknessNoteRepository;
   final AppInfoRepository appInfoRepository;
 }

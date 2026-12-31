@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../core/widgets/state_message.dart';
 
-/// Placeholder for tabs whose screens are not built yet
-/// (약점 노트).
+/// Placeholder for a tab whose backend is not ready (약점 노트 while
+/// `WEAKNESS_NOTE` is off).
 class ComingSoonScreen extends StatelessWidget {
   const ComingSoonScreen({super.key, required this.title, required this.icon});
 

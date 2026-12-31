@@ -23,11 +23,15 @@ class InterviewLoopApp extends StatefulWidget {
     super.key,
     required this.dependencies,
     this.requireLogin = false,
+    this.weaknessNote = false,
     this.privacyPolicyUrl,
   });
 
   final AppDependencies dependencies;
   final bool requireLogin;
+
+  /// Whether tab 3 is 13 약점 노트 (else a placeholder).
+  final bool weaknessNote;
   final Uri? privacyPolicyUrl;
 
   @override
@@ -97,6 +101,7 @@ class _InterviewLoopAppState extends State<InterviewLoopApp> {
   Widget _shell() => AppShell(
     dependencies: widget.dependencies,
     showAccount: widget.requireLogin,
+    showWeaknessNote: widget.weaknessNote,
     privacyPolicyUrl: widget.privacyPolicyUrl,
   );
 

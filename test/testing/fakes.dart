@@ -10,6 +10,7 @@ import 'package:interview_loop/data/repositories/interview/interview_repository.
 import 'package:interview_loop/data/repositories/question/question_repository.dart';
 import 'package:interview_loop/data/repositories/repeated_question/repeated_question_repository.dart';
 import 'package:interview_loop/data/repositories/similar_question/similar_question_repository.dart';
+import 'package:interview_loop/data/repositories/weakness_note/weakness_note_repository.dart';
 import 'package:interview_loop/domain/models/app_exception.dart';
 import 'package:interview_loop/domain/models/app_version.dart';
 import 'package:interview_loop/domain/models/application.dart';
@@ -22,6 +23,7 @@ import 'package:interview_loop/domain/models/question.dart';
 import 'package:interview_loop/domain/models/repeated_question.dart';
 import 'package:interview_loop/domain/models/similar_group.dart';
 import 'package:interview_loop/domain/models/similar_question.dart';
+import 'package:interview_loop/domain/models/weakness_note.dart';
 import 'package:interview_loop/utils/result.dart';
 
 import 'models.dart';
@@ -670,6 +672,62 @@ class FakeSimilarQuestionRepository implements SimilarQuestionRepository {
   }
 }
 
+/// In-memory [WeaknessNoteRepository]. [notes] is what the server holds.
+class FakeWeaknessNoteRepository implements WeaknessNoteRepository {
+  FakeWeaknessNoteRepository({List<WeaknessNote> notes = const []})
+    : notes = [...notes];
+
+  List<WeaknessNote> notes;
+  Exception? listError;
+  Exception? prepareError;
+  int listCalls = 0;
+
+  /// Every status change request, in order.
+  final prepareCalls = <(int id, bool prepared)>[];
+
+  /// When set, list calls take their answer first and then wait for this
+  /// (so the answer can be out of date when it arrives).
+  Completer<void>? listGate;
+
+  /// Answers status changes one by one when set; the change is stored only
+  /// for an `Ok`.
+  Future<Result<void>> Function(int id, bool prepared)? prepareHandler;
+
+  @override
+  Future<Result<List<WeaknessNote>>> getWeaknessNotes() async {
+    listCalls++;
+    final answer = switch (listError) {
+      final error? => Result<List<WeaknessNote>>.error(error),
+      null => Result.ok([...notes]),
+    };
+    if (listGate case final gate?) await gate.future;
+    return answer;
+  }
+
+  @override
+  Future<Result<void>> setPrepared(
+    int questionId, {
+    required bool prepared,
+  }) async {
+    prepareCalls.add((questionId, prepared));
+    if (prepareHandler case final handler?) {
+      final result = await handler(questionId, prepared);
+      if (result is Error) return result;
+    }
+    if (prepareError case final error?) return Result.error(error);
+    if (!notes.any((n) => n.question.questionId == questionId)) {
+      return const Result.error(NotFoundException());
+    }
+    notes = [
+      for (final note in notes)
+        note.question.questionId == questionId
+            ? note.withPrepared(prepared)
+            : note,
+    ];
+    return const Result.ok(null);
+  }
+}
+
 /// [AppInfoRepository] answering [version], or [error] when set.
 class FakeAppInfoRepository implements AppInfoRepository {
   FakeAppInfoRepository({
@@ -789,6 +847,7 @@ AppDependencies testDependencies({
   CategoryRepository? categories,
   RepeatedQuestionRepository? repeated,
   SimilarQuestionRepository? similar,
+  WeaknessNoteRepository? weakness,
   AppInfoRepository? appInfo,
 }) => AppDependencies(
   authRepository: auth ?? FakeAuthRepository(),
@@ -798,5 +857,6 @@ AppDependencies testDependencies({
   categoryRepository: categories ?? FakeCategoryRepository(),
   repeatedQuestionRepository: repeated ?? FakeRepeatedQuestionRepository(),
   similarQuestionRepository: similar ?? FakeSimilarQuestionRepository(),
+  weaknessNoteRepository: weakness ?? FakeWeaknessNoteRepository(),
   appInfoRepository: appInfo ?? FakeAppInfoRepository(),
 );

@@ -20,6 +20,7 @@ Future<void> main() async {
     InterviewLoopApp(
       dependencies: dependencies,
       requireLogin: requireLogin,
+      weaknessNote: weaknessNote,
       privacyPolicyUrl: privacyPolicyUrl == null
           ? null
           : Uri.parse(privacyPolicyUrl!),

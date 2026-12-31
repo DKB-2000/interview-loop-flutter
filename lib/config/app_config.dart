@@ -17,6 +17,14 @@ const String apiBaseUrl = String.fromEnvironment(
 /// (decided 2026-12-29).
 const bool requireLogin = bool.fromEnvironment('REQUIRE_LOGIN');
 
+/// Whether tab 3 shows 13 약점 노트 instead of the "준비 중" placeholder. While
+/// off, the app never calls the weakness note endpoints.
+///
+/// `flutter run --dart-define=WEAKNESS_NOTE=true`. Off by default only while
+/// the backend has no `GET /weakness-notes` and
+/// `PUT /questions/{id}/prepared`.
+const bool weaknessNote = bool.fromEnvironment('WEAKNESS_NOTE');
+
 /// Public https URL of the privacy policy, or `null` while it is undecided
 /// (handoff 14 API gap 5). The links to it (설정, 회원가입) are hidden while
 /// it is `null`; a release build must have it.

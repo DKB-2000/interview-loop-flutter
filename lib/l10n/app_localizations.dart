@@ -3181,6 +3181,192 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.'**
   String get deleteAccountFailed;
+
+  /// No description provided for @weaknessSummaryTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 면접 전에 준비할 질문'**
+  String get weaknessSummaryTitle;
+
+  /// No description provided for @weaknessProgress.
+  ///
+  /// In ko, this message translates to:
+  /// **'{total}개 중 {done}개 준비 완료'**
+  String weaknessProgress(int total, int done);
+
+  /// No description provided for @weaknessAllPrepared.
+  ///
+  /// In ko, this message translates to:
+  /// **'{total}개 모두 준비 완료'**
+  String weaknessAllPrepared(int total);
+
+  /// No description provided for @weaknessRuleNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 평가 1~2점인 질문이 자동으로 모여요.'**
+  String get weaknessRuleNote;
+
+  /// No description provided for @weaknessSummarySemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 현황: {progress}'**
+  String weaknessSummarySemantics(String progress);
+
+  /// Semantics label of 13's segments (aria-label in the mockup)
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 상태'**
+  String get weaknessFilterLabel;
+
+  /// No description provided for @weaknessFilterTodo.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 전 {count}'**
+  String weaknessFilterTodo(int count);
+
+  /// No description provided for @weaknessFilterDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 완료 {count}'**
+  String weaknessFilterDone(int count);
+
+  /// No description provided for @weaknessFilterAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 {count}'**
+  String weaknessFilterAll(int count);
+
+  /// No description provided for @weaknessSortMostRepeated.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 많은 순'**
+  String get weaknessSortMostRepeated;
+
+  /// No description provided for @weaknessSortLowestRating.
+  ///
+  /// In ko, this message translates to:
+  /// **'평가 낮은 순'**
+  String get weaknessSortLowestRating;
+
+  /// No description provided for @weaknessSortMostRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 받은 순'**
+  String get weaknessSortMostRecent;
+
+  /// No description provided for @weaknessRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근: {company} · {round}차 면접 · {date}'**
+  String weaknessRecent(String company, int round, String date);
+
+  /// No description provided for @weaknessSemanticsRating.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 평가 {rating}점 {label}'**
+  String weaknessSemanticsRating(int rating, String label);
+
+  /// No description provided for @weaknessSemanticsRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 {company} {round}차 면접 {date}'**
+  String weaknessSemanticsRecent(String company, int round, String date);
+
+  /// No description provided for @weaknessSemanticsOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 기록 열기'**
+  String get weaknessSemanticsOpen;
+
+  /// No description provided for @markPrepared.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 완료로 표시'**
+  String get markPrepared;
+
+  /// No description provided for @prepared.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 완료'**
+  String get prepared;
+
+  /// No description provided for @preparedSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 완료됨'**
+  String get preparedSemantics;
+
+  /// Semantics onTapHint of the 준비 완료 button; TalkBack reads it as '두 번 탭하여 …'
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 전으로 되돌리기'**
+  String get unprepareTapHint;
+
+  /// No description provided for @movedToPrepared.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{question}’를 준비 완료로 옮겼어요'**
+  String movedToPrepared(String question);
+
+  /// No description provided for @movedToTodo.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{question}’를 준비 전으로 옮겼어요'**
+  String movedToTodo(String question);
+
+  /// No description provided for @undo.
+  ///
+  /// In ko, this message translates to:
+  /// **'실행 취소'**
+  String get undo;
+
+  /// No description provided for @weaknessEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약점 노트가 비어 있어요'**
+  String get weaknessEmptyTitle;
+
+  /// No description provided for @weaknessEmptyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문을 기록할 때 자기 평가를 1~2점으로 남기면 여기에 모여 다음 면접 준비 목록이 돼요.'**
+  String get weaknessEmptyBody;
+
+  /// No description provided for @weaknessAllDoneTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비할 질문을 모두 끝냈어요'**
+  String get weaknessAllDoneTitle;
+
+  /// No description provided for @weaknessAllDoneBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 면접에서 1~2점을 받은 질문이 생기면 다시 여기에 추가돼요.'**
+  String get weaknessAllDoneBody;
+
+  /// No description provided for @showPrepared.
+  ///
+  /// In ko, this message translates to:
+  /// **'준비 완료 목록 보기'**
+  String get showPrepared;
+
+  /// No description provided for @weaknessNoPreparedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 준비 완료한 질문이 없어요'**
+  String get weaknessNoPreparedTitle;
+
+  /// No description provided for @weaknessErrorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약점 노트를 불러오지 못했어요'**
+  String get weaknessErrorTitle;
+
+  /// No description provided for @weaknessLoadingSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'약점 노트를 불러오는 중'**
+  String get weaknessLoadingSemantics;
 }
 
 class _AppLocalizationsDelegate

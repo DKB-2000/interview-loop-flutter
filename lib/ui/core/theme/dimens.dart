@@ -54,6 +54,10 @@ abstract final class AppSizes {
   static const double skeletonLineHeight = 14;
   static const double linkCardMinHeight = 64;
   static const double chipSkeletonHeight = 32;
+  static const double segmentSkeletonHeight = 40;
+
+  /// Progress bar in 13's summary card (handoff 13 item 3).
+  static const double progressBarHeight = 4;
 
   /// Row of the "내 카테고리 관리" sheet (handoff 10 item 6).
   static const double manageRowMinHeight = 56;

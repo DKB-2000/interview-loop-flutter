@@ -9,6 +9,7 @@ import '../../application_detail/view_models/application_detail_view_model.dart'
 import '../../core/localization/enum_labels.dart';
 import '../../core/theme/dimens.dart';
 import '../../core/widgets/choice_sheet.dart';
+import '../../core/widgets/dropdown_chip.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/state_message.dart';
 import '../view_models/application_list_view_model.dart';
@@ -381,13 +382,13 @@ class _FilterArea extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           _ChipRow(
             children: [
-              _DropdownChip(
+              DropdownChip(
                 label: l10n.stageFilterChip(stageLabel),
                 semanticsLabel: l10n.stageFilterSemantics(stageLabel),
                 selected: filter.stageType != null,
                 onPressed: onOpenStageSheet,
               ),
-              _DropdownChip(
+              DropdownChip(
                 label: sortLabel,
                 semanticsLabel: l10n.sortSemantics(sortLabel),
                 icon: Icons.sort,
@@ -420,48 +421,6 @@ class _ChipRow extends StatelessWidget {
             children[i],
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// A chip with a trailing drop-down arrow that opens a sheet.
-class _DropdownChip extends StatelessWidget {
-  const _DropdownChip({
-    required this.label,
-    required this.semanticsLabel,
-    required this.selected,
-    required this.onPressed,
-    this.icon,
-  });
-
-  final String label;
-  final String semanticsLabel;
-  final bool selected;
-  final VoidCallback onPressed;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Semantics(
-      button: true,
-      label: semanticsLabel,
-      onTapHint: l10n.changeTapHint,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: FilterChip(
-        avatar: icon == null ? null : Icon(icon, size: AppIconSize.inButton),
-        showCheckmark: false,
-        selected: selected,
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(label)),
-            const Icon(Icons.arrow_drop_down, size: AppIconSize.inButton),
-          ],
-        ),
-        onSelected: (_) => onPressed(),
       ),
     );
   }

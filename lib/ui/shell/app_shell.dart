@@ -10,6 +10,8 @@ import '../repeated_questions/view_models/repeated_questions_view_model.dart';
 import '../repeated_questions/widgets/repeated_questions_screen.dart';
 import '../settings/view_models/settings_view_model.dart';
 import '../settings/widgets/settings_screen.dart';
+import '../weakness_note/view_models/weakness_note_view_model.dart';
+import '../weakness_note/widgets/weakness_note_screen.dart';
 import 'app_routes.dart';
 import 'coming_soon_screen.dart';
 
@@ -23,6 +25,7 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.dependencies,
     this.showAccount = false,
+    this.showWeaknessNote = false,
     this.privacyPolicyUrl,
   });
 
@@ -30,6 +33,9 @@ class AppShell extends StatefulWidget {
 
   /// Whether 설정 has the 계정 section.
   final bool showAccount;
+
+  /// Whether tab 3 is 약점 노트; otherwise it is a placeholder.
+  final bool showWeaknessNote;
   final Uri? privacyPolicyUrl;
 
   @override
@@ -38,6 +44,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   static const _repeatedTab = 1;
+  static const _weaknessTab = 2;
   static const _settingsTab = 3;
 
   int _index = 0;
@@ -49,6 +56,14 @@ class _AppShellState extends State<AppShell> {
     repository: widget.dependencies.repeatedQuestionRepository,
     similarRepository: widget.dependencies.similarQuestionRepository,
   );
+
+  /// Owned here so that selecting the tab refetches the list; `null` while
+  /// the tab is a placeholder.
+  late final _weaknessNote = widget.showWeaknessNote
+      ? WeaknessNoteViewModel(
+          repository: widget.dependencies.weaknessNoteRepository,
+        )
+      : null;
 
   /// Owned here so that selecting the tab refetches the account.
   late final _settings = SettingsViewModel(
@@ -68,6 +83,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _settings.dispose();
     _repeatedQuestions.dispose();
+    _weaknessNote?.dispose();
     super.dispose();
   }
 
@@ -80,6 +96,8 @@ class _AppShellState extends State<AppShell> {
         _repeatedQuestions.refreshVisible().ignore();
       }
     }
+    // Every visit: questions rated 1–2 in another tab must already be here.
+    if (index == _weaknessTab) _weaknessNote?.refresh().ignore();
     if (index == _settingsTab) _settings.loadAccount.execute().ignore();
     setState(() => _index = index);
   }
@@ -122,10 +140,17 @@ class _AppShellState extends State<AppShell> {
             onOpenGroup: (group) => _routes.openSimilarGroup(context, group),
             onGoToApplications: () => _selectTab(0),
           ),
-          ComingSoonScreen(
-            title: l10n.navWeaknessNote,
-            icon: Icons.flag_outlined,
-          ),
+          if (_weaknessNote case final viewModel?)
+            WeaknessNoteScreen(
+              viewModel: viewModel,
+              onOpenQuestion: (note) => _routes.openWeaknessNote(context, note),
+              onGoToApplications: () => _selectTab(0),
+            )
+          else
+            ComingSoonScreen(
+              title: l10n.navWeaknessNote,
+              icon: Icons.flag_outlined,
+            ),
           SettingsScreen(
             viewModel: _settings,
             onOpenLicenses: (appVersion) =>

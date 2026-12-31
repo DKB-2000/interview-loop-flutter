@@ -8,6 +8,7 @@ import '../../domain/models/question.dart';
 import '../../domain/models/repeated_question.dart';
 import '../../domain/models/similar_group.dart';
 import '../../domain/models/similar_question.dart';
+import '../../domain/models/weakness_note.dart';
 import '../../l10n/app_localizations.dart';
 import '../application_detail/view_models/application_detail_view_model.dart';
 import '../application_detail/widgets/application_detail_screen.dart';
@@ -275,6 +276,21 @@ class AppRoutes {
       interviewedAt: item.interviewedAt,
     ),
   );
+
+  /// Opens screen 09 for a 약점 노트 item: no pager, format unknown, as from
+  /// 12.
+  Future<bool> openWeaknessNote(BuildContext context, WeaknessNote note) =>
+      openQuestion(
+        context,
+        questionId: note.question.questionId,
+        interviewContext: InterviewContext(
+          applicationId: note.question.applicationId,
+          interviewId: note.question.interviewId,
+          companyName: note.question.companyName,
+          round: note.question.round,
+          interviewedAt: note.question.interviewedAt,
+        ),
+      );
 
   /// Opens form 10: edit when [question] is set, otherwise create in
   /// [interviewContext]'s interview.

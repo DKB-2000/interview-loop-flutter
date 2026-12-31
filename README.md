@@ -22,6 +22,7 @@ flutter run            # 에뮬레이터를 먼저 켜고, 백엔드(localhost:8
 |---|---|---|
 | `API_BASE_URL` | `http://10.0.2.2:8080` | 백엔드 주소 |
 | `REQUIRE_LOGIN` | `false` | 로그인 필수, 설정의 계정 항목 표시. 백엔드 인증 API가 생기면 켜고, **출시 전에 기본값을 `true`로 바꾼다** |
+| `WEAKNESS_NOTE` | `false` | 약점 노트 탭. 꺼져 있으면 준비 중 화면을 보여 주고 관련 API를 호출하지 않는다. 백엔드에 `GET /weakness-notes`와 `PUT /questions/{id}/prepared`가 생기면 켠다 |
 | `PRIVACY_POLICY_URL` | 없음 | 개인정보처리방침 주소. 없으면 링크를 숨긴다. 출시 빌드에는 꼭 필요하다 |
 
 ## 구조

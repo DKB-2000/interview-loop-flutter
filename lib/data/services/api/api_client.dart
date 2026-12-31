@@ -15,6 +15,7 @@ import 'models/question_api_model.dart';
 import 'models/repeated_question_api_model.dart';
 import 'models/similar_group_api_model.dart';
 import 'models/similar_question_api_model.dart';
+import 'models/weakness_note_api_model.dart';
 
 /// Stateless HTTP wrapper for the interview-loop REST API.
 ///
@@ -376,6 +377,27 @@ class ApiClient {
         headers: headers,
       ),
       (json) => _list(json, AskedQuestionApiModel.fromJson),
+    );
+  }
+
+  /// `GET /weakness-notes`: every question rated 2 or lower (no paging).
+  Future<Result<List<WeaknessNoteApiModel>>> getWeaknessNotes() {
+    return _send(
+      (headers) => _httpClient.get(_uri('/weakness-notes'), headers: headers),
+      (json) => _list(json, WeaknessNoteApiModel.fromJson),
+    );
+  }
+
+  /// `PUT /questions/{id}/prepared` (idempotent, 204). 404 when the question
+  /// was deleted.
+  Future<Result<void>> putPrepared(int id, PreparedRequestApiModel request) {
+    return _send<void>(
+      (headers) => _httpClient.put(
+        _uri('/questions/$id/prepared'),
+        headers: headers,
+        body: jsonEncode(request.toJson()),
+      ),
+      null,
     );
   }
 

@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../core/localization/enum_labels.dart';
 import '../../core/localization/formatters.dart';
 import '../../core/theme/dimens.dart';
+import '../../core/widgets/filtered_empty.dart';
 import '../../core/widgets/inline_message_card.dart';
 import '../../core/widgets/rating_badge.dart';
 import '../../core/widgets/skeleton.dart';
@@ -440,7 +441,7 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
       );
     }
     if (!vm.showSingleCompany && single > 0) {
-      return _FilteredEmpty(
+      return FilteredEmpty(
         title: l10n.repeatedFilteredNoMultiTitle(type.label(l10n)),
         body: l10n.repeatedFilteredNoMultiBody(type.label(l10n), single),
         actions: [
@@ -452,7 +453,7 @@ class _RepeatedQuestionsScreenState extends State<RepeatedQuestionsScreen> {
         ],
       );
     }
-    return _FilteredEmpty(
+    return FilteredEmpty(
       title: l10n.repeatedEmptyFilteredTitle(type.label(l10n)),
       body: switch (type) {
         QuestionType.personality => l10n.repeatedEmptyPersonalityBody,
@@ -776,54 +777,6 @@ class _FilterChips extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _FilteredEmpty extends StatelessWidget {
-  const _FilteredEmpty({
-    required this.title,
-    required this.body,
-    required this.actions,
-  });
-
-  final String title;
-  final String body;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            body,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: actions,
-          ),
-        ],
       ),
     );
   }

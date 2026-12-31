@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:interview_loop/config/app_config.dart' as config;
 import 'package:interview_loop/ui/app.dart';
 import 'package:interview_loop/ui/application_detail/widgets/application_detail_screen.dart';
 import 'package:interview_loop/ui/application_list/widgets/application_card.dart';
 import 'package:interview_loop/ui/repeated_questions/widgets/repeated_questions_screen.dart';
 import 'package:interview_loop/ui/settings/widgets/licenses_screen.dart';
 import 'package:interview_loop/ui/settings/widgets/settings_screen.dart';
+import 'package:interview_loop/ui/shell/coming_soon_screen.dart';
+import 'package:interview_loop/ui/weakness_note/widgets/weakness_note_card.dart';
+import 'package:interview_loop/ui/weakness_note/widgets/weakness_note_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../testing/fakes.dart';
@@ -14,19 +18,22 @@ void main() {
   late FakeApplicationRepository applications;
   late FakeRepeatedQuestionRepository repeated;
   late FakeSimilarQuestionRepository similar;
+  late FakeWeaknessNoteRepository weakness;
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(WidgetTester tester, {bool weaknessNote = false}) async {
     tester.view
       ..physicalSize = const Size(1080, 2400)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       InterviewLoopApp(
+        weaknessNote: weaknessNote,
         dependencies: testDependencies(
           applications: applications,
           interviews: FakeInterviewRepository(interviews: [testInterview()]),
           repeated: repeated,
           similar: similar,
+          weakness: weakness,
         ),
       ),
     );
@@ -41,6 +48,7 @@ void main() {
       repeated: [testRepeatedCategory()],
     );
     similar = FakeSimilarQuestionRepository(groups: [testSimilarGroup()]);
+    weakness = FakeWeaknessNoteRepository(notes: testWeaknessNotes());
   });
 
   testWidgets('shell shows four tabs and the application list', (tester) async {
@@ -160,6 +168,59 @@ void main() {
     await tester.tap(find.text('반복 질문').last);
     await tester.pumpAndSettle();
     expect(find.text('트래픽이 갑자기 몰리면 어떻게 대응하나요?'), findsOneWidget);
+  });
+
+  testWidgets('약점 노트 off (default): placeholder and no request', (
+    tester,
+  ) async {
+    expect(config.weaknessNote, isFalse);
+    await pumpApp(tester);
+    for (var visit = 0; visit < 2; visit++) {
+      await tester.tap(find.text('약점 노트').last);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.byType(ComingSoonScreen), findsOneWidget);
+    expect(find.byType(WeaknessNoteScreen, skipOffstage: false), findsNothing);
+    expect(weakness.listCalls, 0);
+    expect(weakness.prepareCalls, isEmpty);
+  });
+
+  testWidgets('약점 노트 on: loads on every visit, not before; segment and '
+      'sort stay', (tester) async {
+    await pumpApp(tester, weaknessNote: true);
+    expect(find.byType(ComingSoonScreen, skipOffstage: false), findsNothing);
+    expect(weakness.listCalls, 0);
+
+    await tester.tap(find.text('약점 노트'));
+    await tester.pumpAndSettle();
+    expect(weakness.listCalls, 1);
+    await tester.tap(find.text('준비 완료 2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WeaknessNoteCard), findsNWidgets(2));
+
+    await tester.tap(find.text('지원 내역').last);
+    await tester.pumpAndSettle();
+    // A question rated 1 in another tab.
+    weakness.notes = [
+      ...weakness.notes,
+      testWeaknessNote(questionId: 9, rating: 1),
+    ];
+    await tester.tap(find.text('약점 노트').last);
+    await tester.pumpAndSettle();
+    expect(weakness.listCalls, 2);
+    expect(find.text('준비 전 5'), findsOneWidget);
+    expect(find.byType(WeaknessNoteCard), findsNWidgets(2));
+  });
+
+  testWidgets('약점 노트 empty state goes to 지원 내역', (tester) async {
+    weakness.notes = [];
+    await pumpApp(tester, weaknessNote: true);
+    await tester.tap(find.text('약점 노트'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('지원 내역으로 가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ApplicationCard), findsOneWidget);
   });
 
   testWidgets('설정 tab; licenses page is pushed without the NavigationBar', (
